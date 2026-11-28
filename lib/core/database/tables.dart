@@ -345,6 +345,10 @@ class ControllerProfiles extends Table {
 
   /// Per-axis centre/min/max captured by the calibration screen (schema v3).
   TextColumn get calibrationJson => text().nullable()();
+
+  // ---- schema v8 ----
+  /// The player profile this controller setup belongs to.
+  TextColumn get profileId => text().nullable().references(Profiles, #id, onDelete: KeyAction.cascade)();
 }
 
 @DataClassName('ControllerMappingRow')

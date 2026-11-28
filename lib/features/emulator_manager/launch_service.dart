@@ -78,6 +78,9 @@ class LaunchService {
   String Function(String core)? touchControls;
   String Function(String core)? playerShader;
 
+  /// Player slots of the connected controllers (descriptor → port).
+  Map<String, int> Function()? controllerPorts;
+
   final PlatformGateway _gateway;
   final AppDatabase _db;
   final EmulatorDetectionService _emulators;
@@ -283,6 +286,7 @@ class LaunchService {
       touchControls: touchControls?.call(builtInCores[game.consoleId] ?? '') ?? 'auto',
       shader: playerShader?.call(builtInCores[game.consoleId] ?? '') ?? 'default',
       profileId: _db.activeProfileId,
+      controllerPorts: controllerPorts?.call() ?? const {},
     );
     final name = choice.adapter.emulator.name;
     final plan = choice.adapter.plan(target, env, opts);

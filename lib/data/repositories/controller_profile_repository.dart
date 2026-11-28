@@ -10,7 +10,11 @@ class ControllerProfileRepository {
   ControllerProfileRepository(this._db);
   final AppDatabase _db;
 
+  /// Rows of the active player profile (schema v8).
+  Expression<bool> _mine($ControllerProfilesTable t) => t.profileId.equals(_db.activeProfileId);
+
   Expression<bool> _match($ControllerProfilesTable t, String? descriptor, String? consoleId) =>
+      _mine(t) &
       (descriptor == null ? t.controllerDescriptor.isNull() : t.controllerDescriptor.equals(descriptor)) &
       (consoleId == null ? t.consoleId.isNull() : t.consoleId.equals(consoleId));
 
@@ -27,7 +31,7 @@ class ControllerProfileRepository {
       (consoleId == null ? null : await load(descriptor, consoleId: consoleId)) ?? await load(descriptor);
 
   Future<List<ControllerProfile>> all() async =>
-      Future.wait((await _db.select(_db.controllerProfiles).get()).map(_toModel));
+      Future.wait((await (_db.select(_db.controllerProfiles)..where(_mine)).get()).map(_toModel));
 
   Future<ControllerProfile> _toModel(ControllerProfileRow row) async {
     final maps = await (_db.select(_db.controllerMappings)..where((m) => m.profileId.equals(row.id))).get();
@@ -70,6 +74,7 @@ class ControllerProfileRepository {
         triggerThreshold: Value(p.triggerThreshold.clamp(0.05, 0.95)),
         vibrationEnabled: Value(p.vibration),
         calibrationJson: Value(p.calibration.isEmpty ? null : p.calibrationJson()),
+        profileId: Value(_db.activeProfileId),
       );
       final int id;
       if (existing == null) {

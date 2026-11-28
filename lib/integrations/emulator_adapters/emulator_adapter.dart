@@ -103,6 +103,7 @@ class LaunchEnvironment {
     this.touchControls = 'auto',
     this.shader = 'default',
     this.profileId,
+    this.controllerPorts = const {},
   });
 
   /// Package of the installed emulator build being used.
@@ -123,6 +124,10 @@ class LaunchEnvironment {
 
   /// Active GAMEBOX profile (recorded with the built-in player's states).
   final String? profileId;
+
+  /// Local multiplayer: controller descriptor → player port (0 = player 1),
+  /// from the player slots set under Controllers.
+  final Map<String, int> controllerPorts;
 }
 
 /// A user-selectable option, e.g. a RetroArch core.

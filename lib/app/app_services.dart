@@ -17,6 +17,7 @@ import '../core/constants/custom_console.dart';
 import '../core/rom/console_detector.dart';
 import '../integrations/emulator_adapters/launcher_registry.dart' show setCustomEmulators;
 import '../features/game_scraper/cover_art_service.dart';
+import '../features/profiles/profile_service.dart';
 import '../features/emulator_manager/retroarch_playlist_service.dart';
 import '../features/rom_manager/rom_search_service.dart';
 import '../features/storage_manager/roms_migration_service.dart';
@@ -109,7 +110,12 @@ class AppServices {
         dataBase: () async => await location.localBase() ?? await location.appBase(),
       )
       ..touchControls = ((core) => settings.state.value.touchFor(core).name)
-      ..playerShader = ((core) => settings.state.value.shaderFor(core).wire);
+      ..playerShader = ((core) => settings.state.value.shaderFor(core).wire)
+      ..controllerPorts = (() => {
+            for (final e in controllerConfig.players.value.entries)
+              if (e.value != null && e.value! >= 1 && e.value! <= 4) e.key: e.value! - 1,
+          });
+    profiles = ProfileService(db: db, settings: settings, onSwitched: () => controllerConfig.reload());
     covers = CoverArtService(
       db: db,
       library: library,
@@ -159,6 +165,9 @@ class AppServices {
 
   /// Box art downloads (libretro-thumbnails).
   late final CoverArtService covers;
+
+  /// Local player profiles.
+  late final ProfileService profiles;
   late final LaunchService launcher;
   late final ControllerConfigService controllerConfig;
   late final SourceService sources;
@@ -205,6 +214,8 @@ class AppServices {
       unawaited(_onStorageAccessMaybeChanged());
     });
     await settings.initialize();
+    // The active profile first: controller setups and favourites depend on it.
+    await profiles.initialize();
     // User-added emulators follow the settings.
     void syncCustom() {
       final list = settings.state.value.customEmulators;

@@ -53,7 +53,12 @@ class GameboxApp extends StatelessWidget {
                   const SingleActivator(LogicalKeyboardKey.numpadEnter): const ActivateIntent(),
                   const SingleActivator(LogicalKeyboardKey.gameButtonA): const ActivateIntent(),
                 },
-                home: const LauncherShell(),
+                // Switching profile rebuilds the launcher, so favourites and
+                // history are read again for the new profile.
+                home: ValueListenableBuilder(
+                  valueListenable: services.profiles.active,
+                  builder: (context, p, _) => LauncherShell(key: ValueKey('profile-${p?.id}')),
+                ),
               ),
             );
           },

@@ -4,6 +4,8 @@
 /// (including its app folder) are readable.
 library;
 
+import 'dart:convert';
+
 import '../../core/constants/console_catalog.dart';
 import '../emulator_adapters/emulator_adapter.dart';
 
@@ -161,6 +163,7 @@ class BuiltInPlayerLauncher extends GameLauncherAdapter {
           'touch': env.touchControls,
           'shader': env.shader,
           'profile': ?env.profileId,
+          if (env.controllerPorts.isNotEmpty) 'ports': jsonEncode(env.controllerPorts),
           'layout': builtInTouchLayouts[target.consoleId] ?? 'nes',
         },
       ),

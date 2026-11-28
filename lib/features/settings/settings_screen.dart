@@ -10,6 +10,7 @@ import '../../shared/widgets/tv_widgets.dart';
 import '../compatibility/device_report_screen.dart';
 import '../controller_manager/controllers_screen.dart';
 import '../storage_manager/storage_screen.dart';
+import '../profiles/profiles_screen.dart';
 import '../performance/performance_screen.dart';
 import 'settings_actions.dart';
 
@@ -87,6 +88,18 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             action: 'Open',
           ),
           const SizedBox(height: 12),
+          const SizedBox(height: 12),
+          const SectionHeader('Players'),
+          ValueListenableBuilder(
+            valueListenable: s.profiles.active,
+            builder: (context, p, _) => _Row(
+              title: 'Players',
+              value: 'Playing now: ${p?.name ?? 'UNKNOWN'} · add players, switch, each with their own favourites, '
+                  'history and controller setup',
+              action: 'Open ›',
+              onSelect: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilesScreen())),
+            ),
+          ),
           const SizedBox(height: 12),
           const SectionHeader('Devices and storage'),
           _Row(

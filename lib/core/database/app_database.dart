@@ -110,7 +110,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump on every schema change and add a step in [migration].
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -218,6 +218,11 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 7) {
             await m.addColumn(saveBackups, saveBackups.sha256);
+          }
+          if (from < 8) {
+            // Controller setups belong to a profile; existing ones to the default.
+            await m.addColumn(controllerProfiles, controllerProfiles.profileId);
+            await customStatement('UPDATE controller_profiles SET profile_id = ?', [defaultProfileId]);
           }
   }
 

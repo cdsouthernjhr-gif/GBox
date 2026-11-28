@@ -17,6 +17,8 @@ import '../compatibility/device_report_screen.dart';
 import '../controller_manager/controllers_screen.dart';
 import '../setup/rom_search_screen.dart';
 import '../storage_manager/storage_screen.dart';
+import '../profiles/profile_service.dart';
+import '../profiles/profiles_screen.dart';
 
 /// What HOME can switch to in the side menu.
 class HomeNavigation {
@@ -39,7 +41,16 @@ class QuickActionsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = GameboxPalette.of(context);
+    final s = servicesOf(context);
+    final player = s.profiles.active.value;
     final actions = <(IconData, String, String, Color, VoidCallback)>[
+      (
+        avatarOf(player).$1,
+        player?.name ?? 'Player',
+        'Switch player',
+        avatarOf(player).$2,
+        () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilesScreen())),
+      ),
       (Icons.add_circle_outline_rounded, 'Add games', 'Find, import, download', palette.play, nav.addGames),
       (
         Icons.manage_search_rounded,

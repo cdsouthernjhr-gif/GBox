@@ -17,11 +17,11 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (final from in [1, 2, 3, 4, 5, 6]) {
-    test('upgrade v$from → v7 produces exactly the v7 schema', () async {
+  for (final from in [1, 2, 3, 4, 5, 6, 7]) {
+    test('upgrade v$from → v8 produces exactly the v8 schema', () async {
       final connection = await verifier.startAt(from);
       final db = AppDatabase(connection);
-      await verifier.migrateAndValidate(db, 7);
+      await verifier.migrateAndValidate(db, 8);
       await db.close();
     });
   }
@@ -100,9 +100,9 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     final schema = await verifier.schemaAt(5);
     await seedV5(schema.newConnection());
-    final copy = '${dir.path}/${AppDatabase.preUpgradeBackupName(7)}';
+    final copy = '${dir.path}/${AppDatabase.preUpgradeBackupName(8)}';
     final db = AppDatabase(schema.newConnection(), preUpgradeBackup: (from, to) async {
-      expect((from, to), (5, 7));
+      expect((from, to), (5, 8));
       return copy;
     });
     await db.select(db.games).get(); // opens and migrates

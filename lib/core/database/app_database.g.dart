@@ -10967,6 +10967,20 @@ class $ControllerProfilesTable extends ControllerProfiles
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<String> profileId = GeneratedColumn<String>(
+    'profile_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES profiles (id) ON DELETE CASCADE',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -10978,6 +10992,7 @@ class $ControllerProfilesTable extends ControllerProfiles
     vibrationEnabled,
     isDefault,
     calibrationJson,
+    profileId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11056,6 +11071,12 @@ class $ControllerProfilesTable extends ControllerProfiles
         ),
       );
     }
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    }
     return context;
   }
 
@@ -11101,6 +11122,10 @@ class $ControllerProfilesTable extends ControllerProfiles
         DriftSqlType.string,
         data['${effectivePrefix}calibration_json'],
       ),
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profile_id'],
+      ),
     );
   }
 
@@ -11123,6 +11148,9 @@ class ControllerProfileRow extends DataClass
 
   /// Per-axis centre/min/max captured by the calibration screen (schema v3).
   final String? calibrationJson;
+
+  /// The player profile this controller setup belongs to.
+  final String? profileId;
   const ControllerProfileRow({
     required this.id,
     required this.name,
@@ -11133,6 +11161,7 @@ class ControllerProfileRow extends DataClass
     required this.vibrationEnabled,
     required this.isDefault,
     this.calibrationJson,
+    this.profileId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11151,6 +11180,9 @@ class ControllerProfileRow extends DataClass
     map['is_default'] = Variable<bool>(isDefault);
     if (!nullToAbsent || calibrationJson != null) {
       map['calibration_json'] = Variable<String>(calibrationJson);
+    }
+    if (!nullToAbsent || profileId != null) {
+      map['profile_id'] = Variable<String>(profileId);
     }
     return map;
   }
@@ -11172,6 +11204,9 @@ class ControllerProfileRow extends DataClass
       calibrationJson: calibrationJson == null && nullToAbsent
           ? const Value.absent()
           : Value(calibrationJson),
+      profileId: profileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(profileId),
     );
   }
 
@@ -11192,6 +11227,7 @@ class ControllerProfileRow extends DataClass
       vibrationEnabled: serializer.fromJson<bool>(json['vibrationEnabled']),
       isDefault: serializer.fromJson<bool>(json['isDefault']),
       calibrationJson: serializer.fromJson<String?>(json['calibrationJson']),
+      profileId: serializer.fromJson<String?>(json['profileId']),
     );
   }
   @override
@@ -11207,6 +11243,7 @@ class ControllerProfileRow extends DataClass
       'vibrationEnabled': serializer.toJson<bool>(vibrationEnabled),
       'isDefault': serializer.toJson<bool>(isDefault),
       'calibrationJson': serializer.toJson<String?>(calibrationJson),
+      'profileId': serializer.toJson<String?>(profileId),
     };
   }
 
@@ -11220,6 +11257,7 @@ class ControllerProfileRow extends DataClass
     bool? vibrationEnabled,
     bool? isDefault,
     Value<String?> calibrationJson = const Value.absent(),
+    Value<String?> profileId = const Value.absent(),
   }) => ControllerProfileRow(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -11234,6 +11272,7 @@ class ControllerProfileRow extends DataClass
     calibrationJson: calibrationJson.present
         ? calibrationJson.value
         : this.calibrationJson,
+    profileId: profileId.present ? profileId.value : this.profileId,
   );
   ControllerProfileRow copyWithCompanion(ControllerProfilesCompanion data) {
     return ControllerProfileRow(
@@ -11254,6 +11293,7 @@ class ControllerProfileRow extends DataClass
       calibrationJson: data.calibrationJson.present
           ? data.calibrationJson.value
           : this.calibrationJson,
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
     );
   }
 
@@ -11268,7 +11308,8 @@ class ControllerProfileRow extends DataClass
           ..write('triggerThreshold: $triggerThreshold, ')
           ..write('vibrationEnabled: $vibrationEnabled, ')
           ..write('isDefault: $isDefault, ')
-          ..write('calibrationJson: $calibrationJson')
+          ..write('calibrationJson: $calibrationJson, ')
+          ..write('profileId: $profileId')
           ..write(')'))
         .toString();
   }
@@ -11284,6 +11325,7 @@ class ControllerProfileRow extends DataClass
     vibrationEnabled,
     isDefault,
     calibrationJson,
+    profileId,
   );
   @override
   bool operator ==(Object other) =>
@@ -11297,7 +11339,8 @@ class ControllerProfileRow extends DataClass
           other.triggerThreshold == this.triggerThreshold &&
           other.vibrationEnabled == this.vibrationEnabled &&
           other.isDefault == this.isDefault &&
-          other.calibrationJson == this.calibrationJson);
+          other.calibrationJson == this.calibrationJson &&
+          other.profileId == this.profileId);
 }
 
 class ControllerProfilesCompanion
@@ -11311,6 +11354,7 @@ class ControllerProfilesCompanion
   final Value<bool> vibrationEnabled;
   final Value<bool> isDefault;
   final Value<String?> calibrationJson;
+  final Value<String?> profileId;
   const ControllerProfilesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -11321,6 +11365,7 @@ class ControllerProfilesCompanion
     this.vibrationEnabled = const Value.absent(),
     this.isDefault = const Value.absent(),
     this.calibrationJson = const Value.absent(),
+    this.profileId = const Value.absent(),
   });
   ControllerProfilesCompanion.insert({
     this.id = const Value.absent(),
@@ -11332,6 +11377,7 @@ class ControllerProfilesCompanion
     this.vibrationEnabled = const Value.absent(),
     this.isDefault = const Value.absent(),
     this.calibrationJson = const Value.absent(),
+    this.profileId = const Value.absent(),
   }) : name = Value(name);
   static Insertable<ControllerProfileRow> custom({
     Expression<int>? id,
@@ -11343,6 +11389,7 @@ class ControllerProfilesCompanion
     Expression<bool>? vibrationEnabled,
     Expression<bool>? isDefault,
     Expression<String>? calibrationJson,
+    Expression<String>? profileId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -11355,6 +11402,7 @@ class ControllerProfilesCompanion
       if (vibrationEnabled != null) 'vibration_enabled': vibrationEnabled,
       if (isDefault != null) 'is_default': isDefault,
       if (calibrationJson != null) 'calibration_json': calibrationJson,
+      if (profileId != null) 'profile_id': profileId,
     });
   }
 
@@ -11368,6 +11416,7 @@ class ControllerProfilesCompanion
     Value<bool>? vibrationEnabled,
     Value<bool>? isDefault,
     Value<String?>? calibrationJson,
+    Value<String?>? profileId,
   }) {
     return ControllerProfilesCompanion(
       id: id ?? this.id,
@@ -11379,6 +11428,7 @@ class ControllerProfilesCompanion
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
       isDefault: isDefault ?? this.isDefault,
       calibrationJson: calibrationJson ?? this.calibrationJson,
+      profileId: profileId ?? this.profileId,
     );
   }
 
@@ -11414,6 +11464,9 @@ class ControllerProfilesCompanion
     if (calibrationJson.present) {
       map['calibration_json'] = Variable<String>(calibrationJson.value);
     }
+    if (profileId.present) {
+      map['profile_id'] = Variable<String>(profileId.value);
+    }
     return map;
   }
 
@@ -11428,7 +11481,8 @@ class ControllerProfilesCompanion
           ..write('triggerThreshold: $triggerThreshold, ')
           ..write('vibrationEnabled: $vibrationEnabled, ')
           ..write('isDefault: $isDefault, ')
-          ..write('calibrationJson: $calibrationJson')
+          ..write('calibrationJson: $calibrationJson, ')
+          ..write('profileId: $profileId')
           ..write(')'))
         .toString();
   }
@@ -16981,6 +17035,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'profiles',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('controller_profiles', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'controller_profiles',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -17096,6 +17157,30 @@ final class $$ProfilesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $ControllerProfilesTable,
+    List<ControllerProfileRow>
+  >
+  _controllerProfilesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.controllerProfiles,
+        aliasName: 'profiles__id__controller_profiles__profile_id',
+      );
+
+  $$ControllerProfilesTableProcessedTableManager get controllerProfilesRefs {
+    final manager = $$ControllerProfilesTableTableManager(
+      $_db,
+      $_db.controllerProfiles,
+    ).filter((f) => f.profileId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _controllerProfilesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ProfilesTableFilterComposer
@@ -17178,6 +17263,31 @@ class $$ProfilesTableFilterComposer
           }) => $$GameHistoryTableFilterComposer(
             $db: $db,
             $table: $db.gameHistory,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> controllerProfilesRefs(
+    Expression<bool> Function($$ControllerProfilesTableFilterComposer f) f,
+  ) {
+    final $$ControllerProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.controllerProfiles,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ControllerProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.controllerProfiles,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -17304,6 +17414,32 @@ class $$ProfilesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> controllerProfilesRefs<T extends Object>(
+    Expression<T> Function($$ControllerProfilesTableAnnotationComposer a) f,
+  ) {
+    final $$ControllerProfilesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.controllerProfiles,
+          getReferencedColumn: (t) => t.profileId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ControllerProfilesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.controllerProfiles,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ProfilesTableTableManager
@@ -17319,7 +17455,11 @@ class $$ProfilesTableTableManager
           $$ProfilesTableUpdateCompanionBuilder,
           (ProfileRow, $$ProfilesTableReferences),
           ProfileRow,
-          PrefetchHooks Function({bool favoritesRefs, bool gameHistoryRefs})
+          PrefetchHooks Function({
+            bool favoritesRefs,
+            bool gameHistoryRefs,
+            bool controllerProfilesRefs,
+          })
         > {
   $$ProfilesTableTableManager(_$AppDatabase db, $ProfilesTable table)
     : super(
@@ -17377,12 +17517,17 @@ class $$ProfilesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({favoritesRefs = false, gameHistoryRefs = false}) {
+              ({
+                favoritesRefs = false,
+                gameHistoryRefs = false,
+                controllerProfilesRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (favoritesRefs) db.favorites,
                     if (gameHistoryRefs) db.gameHistory,
+                    if (controllerProfilesRefs) db.controllerProfiles,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -17427,6 +17572,26 @@ class $$ProfilesTableTableManager
                           referencedColumn: 'profile_id',
                           typedResults: items,
                         ),
+                      if (controllerProfilesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProfileRow,
+                          $ProfilesTable,
+                          ControllerProfileRow,
+                          $ControllerProfilesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProfilesTableReferences
+                              ._controllerProfilesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProfilesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).controllerProfilesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'profile_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -17447,7 +17612,11 @@ typedef $$ProfilesTableProcessedTableManager =
       $$ProfilesTableUpdateCompanionBuilder,
       (ProfileRow, $$ProfilesTableReferences),
       ProfileRow,
-      PrefetchHooks Function({bool favoritesRefs, bool gameHistoryRefs})
+      PrefetchHooks Function({
+        bool favoritesRefs,
+        bool gameHistoryRefs,
+        bool controllerProfilesRefs,
+      })
     >;
 typedef $$DevicesTableCreateCompanionBuilder = DevicesCompanion Function({
   Value<int> id,
@@ -26436,6 +26605,7 @@ typedef $$ControllerProfilesTableCreateCompanionBuilder =
       Value<bool> vibrationEnabled,
       Value<bool> isDefault,
       Value<String?> calibrationJson,
+      Value<String?> profileId,
     });
 typedef $$ControllerProfilesTableUpdateCompanionBuilder =
     ControllerProfilesCompanion Function({
@@ -26448,6 +26618,7 @@ typedef $$ControllerProfilesTableUpdateCompanionBuilder =
       Value<bool> vibrationEnabled,
       Value<bool> isDefault,
       Value<String?> calibrationJson,
+      Value<String?> profileId,
     });
 
 final class $$ControllerProfilesTableReferences
@@ -26474,6 +26645,23 @@ final class $$ControllerProfilesTableReferences
       $_db.consoles,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_consoleIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ProfilesTable _profileIdTable(_$AppDatabase db) =>
+      db.profiles.createAlias('controller_profiles__profile_id__profiles__id');
+
+  $$ProfilesTableProcessedTableManager? get profileId {
+    final $_column = $_itemColumn<String>('profile_id');
+    if ($_column == null) return null;
+    final manager = $$ProfilesTableTableManager(
+      $_db,
+      $_db.profiles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_profileIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -26568,6 +26756,29 @@ class $$ControllerProfilesTableFilterComposer
           }) => $$ConsolesTableFilterComposer(
             $db: $db,
             $table: $db.consoles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ProfilesTableFilterComposer get profileId {
+    final $$ProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.profiles,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -26674,6 +26885,29 @@ class $$ControllerProfilesTableOrderingComposer
     );
     return composer;
   }
+
+  $$ProfilesTableOrderingComposer get profileId {
+    final $$ProfilesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ControllerProfilesTableAnnotationComposer
@@ -26740,6 +26974,29 @@ class $$ControllerProfilesTableAnnotationComposer
     return composer;
   }
 
+  $$ProfilesTableAnnotationComposer get profileId {
+    final $$ProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> controllerMappingsRefs<T extends Object>(
     Expression<T> Function($$ControllerMappingsTableAnnotationComposer a) f,
   ) {
@@ -26780,7 +27037,11 @@ class $$ControllerProfilesTableTableManager
           $$ControllerProfilesTableUpdateCompanionBuilder,
           (ControllerProfileRow, $$ControllerProfilesTableReferences),
           ControllerProfileRow,
-          PrefetchHooks Function({bool consoleId, bool controllerMappingsRefs})
+          PrefetchHooks Function({
+            bool consoleId,
+            bool profileId,
+            bool controllerMappingsRefs,
+          })
         > {
   $$ControllerProfilesTableTableManager(
     _$AppDatabase db,
@@ -26809,6 +27070,7 @@ class $$ControllerProfilesTableTableManager
                 Value<bool> vibrationEnabled = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
                 Value<String?> calibrationJson = const Value.absent(),
+                Value<String?> profileId = const Value.absent(),
               }) => ControllerProfilesCompanion(
                 id: id,
                 name: name,
@@ -26819,6 +27081,7 @@ class $$ControllerProfilesTableTableManager
                 vibrationEnabled: vibrationEnabled,
                 isDefault: isDefault,
                 calibrationJson: calibrationJson,
+                profileId: profileId,
               ),
           createCompanionCallback:
               ({
@@ -26831,6 +27094,7 @@ class $$ControllerProfilesTableTableManager
                 Value<bool> vibrationEnabled = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
                 Value<String?> calibrationJson = const Value.absent(),
+                Value<String?> profileId = const Value.absent(),
               }) => ControllerProfilesCompanion.insert(
                 id: id,
                 name: name,
@@ -26841,6 +27105,7 @@ class $$ControllerProfilesTableTableManager
                 vibrationEnabled: vibrationEnabled,
                 isDefault: isDefault,
                 calibrationJson: calibrationJson,
+                profileId: profileId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -26853,7 +27118,11 @@ class $$ControllerProfilesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({consoleId = false, controllerMappingsRefs = false}) {
+              ({
+                consoleId = false,
+                profileId = false,
+                controllerMappingsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
@@ -26884,6 +27153,18 @@ class $$ControllerProfilesTableTableManager
                             referencedColumn:
                                 $$ControllerProfilesTableReferences
                                     ._consoleIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (profileId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.profileId,
+                            referencedTable: $$ControllerProfilesTableReferences
+                                ._profileIdTable(db),
+                            referencedColumn:
+                                $$ControllerProfilesTableReferences
+                                    ._profileIdTable(db)
                                     .id,
                           ) as T;
                         }
@@ -26932,7 +27213,11 @@ typedef $$ControllerProfilesTableProcessedTableManager =
       $$ControllerProfilesTableUpdateCompanionBuilder,
       (ControllerProfileRow, $$ControllerProfilesTableReferences),
       ControllerProfileRow,
-      PrefetchHooks Function({bool consoleId, bool controllerMappingsRefs})
+      PrefetchHooks Function({
+        bool consoleId,
+        bool profileId,
+        bool controllerMappingsRefs,
+      })
     >;
 typedef $$ControllerMappingsTableCreateCompanionBuilder =
     ControllerMappingsCompanion Function({

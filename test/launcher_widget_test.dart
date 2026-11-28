@@ -13,6 +13,7 @@ import 'package:gamebox/features/source_manager/find_online_screen.dart';
 import 'package:gamebox/features/game_scraper/cover_art_service.dart';
 import 'package:gamebox/features/game_library/game_detail_screen.dart';
 import 'package:gamebox/features/launcher/launcher_shell.dart';
+import 'package:gamebox/features/profiles/profiles_screen.dart';
 import 'package:gamebox/integrations/emulator_adapters/custom_emulator.dart';
 import 'package:gamebox/features/settings/settings_screen.dart';
 import 'player_covers_test.dart' show ps2Iso;
@@ -264,6 +265,8 @@ void main() {
   testWidgets('mapping wizard: binds pad keys, ignores B→BACK fallback, remote BACK skips', (tester) async {
     await boot(tester);
     await go(tester, LauncherSection.settings);
+    await tester.ensureVisible(find.text('Controllers'));
+    await settle(tester);
     await tester.tap(find.text('Controllers'));
     await settle(tester);
     await settle(tester);
@@ -1005,6 +1008,28 @@ void main() {
     await tester.runAsync(() => services.db.setPreferredEmulator(alpha.id, null));
     await tester.runAsync(() => services.launcher.play(alpha.id));
     expect(lastPackage(), 'com.gamebox.console', reason: 'back to the console default');
+    await shutdown(tester);
+  });
+
+  testWidgets('Players: add a player, switch to them; duplicate names are refused', (tester) async {
+    await boot(tester);
+    Navigator.of(tester.element(find.byType(Scaffold).first))
+        .push(MaterialPageRoute<void>(builder: (_) => const ProfilesScreen()));
+    await settle(tester);
+    expect(find.text('Player 1'), findsOneWidget);
+    await tester.tap(find.text('Add player'));
+    await settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('profile-name')), 'player 1');
+    await tester.tap(find.text('Save'));
+    await settleUntil(tester, () => find.byKey(const ValueKey('profile-error')).evaluate().isNotEmpty);
+    expect(find.text('That name is taken.'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('profile-name')), 'Ana');
+    await tester.tap(find.text('Save'));
+    await settleUntil(tester, () => find.text('Ana').evaluate().isNotEmpty);
+    await tester.tap(find.text('Ana'));
+    await settleUntil(tester, () => services.profiles.active.value?.name == 'Ana');
+    expect(services.db.activeProfileId, services.profiles.active.value!.id);
+    expect(find.text('Playing now'), findsOneWidget);
     await shutdown(tester);
   });
 }

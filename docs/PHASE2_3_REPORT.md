@@ -30,3 +30,14 @@ Known issue found and fixed: the on-device test still expected 16 consoles, so C
 
 * None of the new cores (FinalBurn Neo, Stella, ProSystem, Handy) has run on a device or in CI.
 * Save slots and per-game emulators are untested on hardware.
+
+## Phase 4 (0.21.0)
+
+| Item | Status | Verification |
+|---|---|---|
+| Players: create, edit (name, avatar, theme), select, remove (not the first; save files untouched) | Done | Unit tests (isolation of favourites, history and controller setups; removal keeps other players' data; names); widget test (add, refuse duplicate, switch) |
+| Controller setups per player (schema v8 `controller_profiles.profile_id`; existing → Player 1); per-console setups (already in the repository) | Done | Unit test; migration tests v1–v7 → v8 |
+| Local multiplayer: player slots → built-in player ports (`ports` extra) | Done | Unit test of the launch extras; **not run with real controllers** |
+| Split screen | Not applicable: no bundled core offers it | — |
+| Netplay | Not available (LibretroDroid has no netplay API), as approved (D7) | — |
+| Per-player play statistics on game cards (play count, last played) | **Not done**: still library-wide; history rows carry the player | — |

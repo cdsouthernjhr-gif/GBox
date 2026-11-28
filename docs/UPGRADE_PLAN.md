@@ -103,6 +103,8 @@ The brief leaves these open, or asks for something the audit found impossible or
 
 ## Phase 4: profiles, controllers, local multiplayer (target 0.23–0.24)
 
+**Status:** done in 0.21.0, except per-player play counts on game cards; see [PHASE2_3_REPORT.md](PHASE2_3_REPORT.md).
+
 1. **Profiles:**
    * create, edit, delete (blocked while saves exist unless exported);
    * avatar and theme;

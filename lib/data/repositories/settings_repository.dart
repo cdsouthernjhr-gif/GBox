@@ -52,7 +52,11 @@ class SettingsState {
     this.playerCores = const {},
     this.customEmulators = const [],
     this.customConsoles = const [],
+    this.activeProfileId,
   });
+
+  /// The player profile chosen last (Phase 4).
+  final String? activeProfileId;
 
   /// Systems the user added (not in GAMEBOX's list).
   final List<CustomConsole> customConsoles;
@@ -169,6 +173,7 @@ class SettingsState {
       wallpaperImagePath: (m[SettingsKeys.wallpaperImage]?.isEmpty ?? true) ? null : m[SettingsKeys.wallpaperImage],
       customEmulators: CustomEmulator.decodeList(m[SettingsKeys.customEmulators]),
       customConsoles: CustomConsole.decodeList(m[SettingsKeys.customConsoles]),
+      activeProfileId: (m[SettingsKeys.activeProfile]?.isEmpty ?? true) ? null : m[SettingsKeys.activeProfile],
       playerCores: {
         for (final e in m.entries)
           if (e.key.startsWith(SettingsKeys.playerCorePrefix) && e.value.isNotEmpty) e.key: e.value,
@@ -226,6 +231,7 @@ abstract final class SettingsKeys {
   static const playerCorePrefix = 'player.core.';
   static const customEmulators = 'emulators.custom';
   static const customConsoles = 'consoles.custom';
+  static const activeProfile = 'profiles.active';
   static String playerCore(String core, String name) => '$playerCorePrefix$core.$name';
 }
 

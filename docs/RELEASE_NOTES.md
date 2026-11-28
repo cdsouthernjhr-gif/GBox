@@ -1,5 +1,25 @@
 # Release notes
 
+## 0.21.0+26 — GAMEBOX 1.0 Phase 4: players and local multiplayer (pre-release)
+
+**New: players (local profiles).** Open them from SETTINGS → Players, or the player tile in HOME's Quick actions.
+* Add players with a name, an avatar and (optionally) their own theme. Select one to switch.
+* The **game library is shared**. Each player has their own:
+  * favourites;
+  * play history;
+  * controller setup (button mapping, dead zone, calibration and vibration, per controller and per console).
+* Switching players reloads HOME for that player and applies their theme.
+* **Removing a player** removes only their favourites and controller setup. Their play history is kept without a name, and **save files are never touched**, so other players lose nothing. The first player ("Player 1") can't be removed.
+* Your existing favourites, history and controller setups belong to "Player 1".
+
+**Local multiplayer:** the player slots set under Controllers (Player 1–4 per controller) now decide which controller is which player in the built-in player. Without slots, Android's controller numbers are used, as before. Netplay is not available (the built-in player's library has no netplay support).
+
+**Database schema v8:** controller setups gain a player profile. As before:
+* a copy (`gamebox.before-v8.sqlite`) is kept before upgrading;
+* the upgrade is checked and rolled back on any problem.
+
+**Not yet checked on a device:** player switching, and several controllers playing at once.
+
 ## 0.20.0+25 — GAMEBOX 1.0 Phase 3: save slots, safer restores, an emulator per game (pre-release)
 
 **Built-in player saves:**

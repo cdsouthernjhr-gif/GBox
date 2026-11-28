@@ -39,6 +39,7 @@ import java.lang.ref.WeakReference
  *  layout     touch layout: "nes", "snes", "gba", "md", "ps1", "n64", "nds", "psp"
  *  shader     display filter: "default" | "sharp" | "crt" | "lcd" | "smooth"
  *  profile    GAMEBOX profile id (recorded with save states)
+ *  ports      JSON {controller descriptor: port 0–3} from the player slots
  *
  * Emulator (core) options changed in the pause menu are kept per core in
  * files/core_options/<core>.json and applied on every start.
@@ -269,7 +270,17 @@ class PlayerActivity : ComponentActivity() {
         return super.dispatchGenericMotionEvent(event)
     }
 
-    private fun portOf(device: InputDevice?): Int = ((device?.controllerNumber ?: 1) - 1).coerceIn(0, 3)
+    /** Player slots chosen under Controllers (descriptor → port), if any. */
+    private val assignedPorts: Map<String, Int> by lazy {
+        runCatching {
+            val j = JSONObject(intent.getStringExtra(EXTRA_PORTS) ?: "{}")
+            j.keys().asSequence().associateWith { j.getInt(it).coerceIn(0, 3) }
+        }.getOrDefault(emptyMap())
+    }
+
+    /** Local multiplayer: the assigned slot, else Android's controller number. */
+    private fun portOf(device: InputDevice?): Int =
+        device?.descriptor?.let { assignedPorts[it] } ?: ((device?.controllerNumber ?: 1) - 1).coerceIn(0, 3)
 
     // ---- pause menu, saves ----
 
@@ -512,6 +523,7 @@ class PlayerActivity : ComponentActivity() {
         const val EXTRA_LAYOUT = "layout"
         const val EXTRA_SHADER = "shader"
         const val EXTRA_PROFILE = "profile"
+        const val EXTRA_PORTS = "ports"
 
         /**
          * Android key → key code LibretroDroid understands. Face buttons are

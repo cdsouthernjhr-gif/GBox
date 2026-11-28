@@ -131,6 +131,88 @@ void main() {
     }
   });
 
+  // Every bundled core GAMEBOX can feed a synthetic image to, one after the
+  // other in the same app process (as a user switching games does). The
+  // images contain format headers only (zeros otherwise: no game code, no
+  // logos). Results are printed as CORE_MATRIX lines; the cores in
+  // [mustRun] fail the test when they don't start and render frames.
+  testWidgets('built-in player: core matrix (synthetic images, one process)', (tester) async {
+    const mustRun = {'fceumm'};
+    Uint8List zeros(int n) => Uint8List(n);
+    Uint8List snes() {
+      final b = zeros(0x20000);
+      b.setAll(0x7FC0, 'GAMEBOX CI TEST      '.codeUnits);
+      b[0x7FD5] = 0x20; // LoROM
+      b[0x7FD7] = 0x07; // 128 KB
+      b.setAll(0x7FDC, [0xFF, 0xFF, 0x00, 0x00]); // complement / checksum pair
+      b.setAll(0x7FFC, [0x00, 0x80]); // reset vector
+      return b;
+    }
+
+    Uint8List md() => zeros(0x20000)..setAll(0x100, 'SEGA MEGA DRIVE '.codeUnits);
+    Uint8List n64() => zeros(0x100000)..setAll(0, [0x80, 0x37, 0x12, 0x40]);
+    Uint8List a78() => Uint8List.fromList([1, ...'ATARI7800'.codeUnits, ...List.filled(118, 0), ...List.filled(0x4000, 0)]);
+    final cases = <(String console, String core, String ext, Uint8List Function())>[
+      ('nes', 'fceumm', 'nes', () => zeros(16 + 16384 + 8192)..setAll(0, [0x4E, 0x45, 0x53, 0x1A, 1, 1, 0, 0])),
+      ('snes', 'snes9x', 'sfc', snes),
+      ('gb', 'gambatte', 'gb', () => zeros(0x8000)),
+      ('gba', 'mgba', 'gba', () => zeros(0x40000)),
+      ('megadrive', 'genesis_plus_gx', 'md', md),
+      ('sms', 'genesis_plus_gx', 'sms', () => zeros(0x8000)),
+      ('atari2600', 'stella', 'a26', () => zeros(4096)),
+      ('atari7800', 'prosystem', 'a78', a78),
+      ('n64', 'mupen64plus_next_gles3', 'z64', n64),
+      ('nds', 'desmume', 'nds', () => zeros(0x8000)),
+      ('ps1', 'pcsx_rearmed', 'iso', () => zeros(0x200000)),
+    ];
+    final services = AppServices(gateway: gateway, db: AppDatabase(NativeDatabase.memory()));
+    await services.settings.initialize();
+    await services.location.refreshAccess();
+    await services.location.ensureStructure();
+    final base = (await services.location.localBase())!;
+    final failures = <String>[];
+    try {
+      for (final (console, core, ext, image) in cases) {
+        final dir = Directory('$base/ROMs/${console == 'ps1' ? 'psx' : console}')..createSync(recursive: true);
+        final rom = File('${dir.path}/ci_core_$core.$ext')..writeAsBytesSync(image());
+        Map<String, dynamic> st = {};
+        try {
+          final id = await services.db.insertGameWithFiles(
+            GamesCompanion.insert(title: 'CI $core', sortTitle: 'ci $core', consoleId: console, addedAt: DateTime.now()),
+            [GameFilesCompanion.insert(gameId: 0, uri: rom.path, displayPath: rom.path.split('/').last, extension: ext)],
+          );
+          final outcome = await services.launcher.play(id, checkConsole: false, checkBios: false);
+          if (!outcome.ok) {
+            st = {'state': 'not started', 'reason': outcome.reasons.join(' ')};
+          } else {
+            for (var i = 0; i < 40; i++) {
+              await Future<void>.delayed(const Duration(milliseconds: 500));
+              st = await gateway.playerStatus();
+              if (st['state'] == 'error' || st['state'] == 'crashed' || ((st['frames'] as num?) ?? 0) > 60) break;
+            }
+          }
+        } catch (e) {
+          st = {'state': 'exception', 'reason': '$e'};
+        } finally {
+          await gateway.closePlayer();
+          for (var i = 0; i < 20 && (await gateway.playerStatus())['state'] == 'running'; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 250));
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          if (rom.existsSync()) rom.deleteSync();
+        }
+        final ok = st['state'] == 'running' && ((st['frames'] as num?) ?? 0) > 60;
+        // ignore: avoid_print
+        print('CORE_MATRIX core=$core console=$console ok=$ok state=${st['state']} frames=${st['frames']} '
+            'error=${st['errorMessage'] ?? st['reason'] ?? ''}');
+        if (!ok && mustRun.contains(core)) failures.add('$core: $st');
+      }
+    } finally {
+      await services.db.close();
+    }
+    expect(failures, isEmpty);
+  });
+
   testWidgets('emulator launch errors are reported, never thrown', (tester) async {
     final r = await gateway.launchIntent({
       'package': 'com.example.not.installed',

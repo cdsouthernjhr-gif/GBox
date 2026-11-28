@@ -41,3 +41,14 @@ Known issue found and fixed: the on-device test still expected 16 consoles, so C
 | Split screen | Not applicable: no bundled core offers it | — |
 | Netplay | Not available (LibretroDroid has no netplay API), as approved (D7) | — |
 | Per-player play statistics on game cards (play count, last played) | **Not done**: still library-wide; history rows carry the player | — |
+
+## Phase 5 (0.22.0)
+
+| Item | Status | Verification |
+|---|---|---|
+| Performance presets Low / Balanced / High (built-in player; option names from the cores' `libretro_core_options.h`; user options win) | Done | Kotlin compiles in CI; extras unit-tested; **effect not measured on a device** |
+| Seven themes (neutral names), per-player theme, card sizes, Reduce effects (animations + sounds off) | Done | Widget tests (theme setting, layouts) |
+| Navigation sound | Existing (click on focus when Sounds is on) | — |
+| Background music | **Not done**: no licensed music to ship | — |
+| Local achievements (10 milestones from the player's own stats; goals; schema v9) | Done | Unit tests (unlock once, per player, goals); widget test (screen, add goal); migration tests v1–v8 → v9 |
+| FPS / rendering resolution display | **Not done**: LibretroDroid reports frames, not FPS per se; to do with the performance monitor | — |

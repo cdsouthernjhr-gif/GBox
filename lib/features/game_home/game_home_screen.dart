@@ -175,6 +175,7 @@ class _GameHomeScreenState extends State<GameHomeScreen> {
                 // added) has the focus; the systems come right below it.
                 const afterContinue = 1;
                 Widget gameRow(int r) => _GameRow(
+                      cardSize: st.cardSize.size,
                   key: ValueKey('row-${rows[r].title}'),
                   data: rows[r],
                   covers: covers,
@@ -394,6 +395,7 @@ class _Hero extends StatelessWidget {
 
 class _GameRow extends StatelessWidget {
   const _GameRow({
+    required this.cardSize,
     super.key,
     required this.data,
     required this.covers,
@@ -409,8 +411,8 @@ class _GameRow extends StatelessWidget {
   final VoidCallback onOpenMenu;
   final ValueChanged<GameWithStatus> onOptions;
 
-  static const cardWidth = 84.0;
-  static const cardHeight = 112.0;
+  /// Card size from Settings (Phase 5): small, medium or large.
+  final Size cardSize;
 
   @override
   Widget build(BuildContext context) {
@@ -434,7 +436,7 @@ class _GameRow extends StatelessWidget {
             ],
           ),
           SizedBox(
-            height: cardHeight + 20,
+            height: cardSize.height + 20,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
@@ -442,6 +444,7 @@ class _GameRow extends StatelessWidget {
               itemCount: data.games.length,
               separatorBuilder: (_, _) => const SizedBox(width: 10),
               itemBuilder: (context, i) => _HomeCard(
+                size: cardSize,
                 entry: data.games[i],
                 coverPath: covers[data.games[i].game.id],
                 autofocus: autofocusFirst && i == 0,
@@ -629,6 +632,7 @@ class _SystemTile extends StatelessWidget {
 
 class _HomeCard extends StatelessWidget {
   const _HomeCard({
+    required this.size,
     required this.entry,
     required this.coverPath,
     required this.autofocus,
@@ -644,6 +648,8 @@ class _HomeCard extends StatelessWidget {
   final ValueChanged<GameWithStatus> onFocus;
   final VoidCallback onOpenMenu;
   final ValueChanged<GameWithStatus> onOptions;
+
+  final Size size;
 
   @override
   Widget build(BuildContext context) {
@@ -680,8 +686,8 @@ class _HomeCard extends StatelessWidget {
       child: MouseRegion(
         onEnter: (_) => onFocus(entry),
         child: SizedBox(
-          width: _GameRow.cardWidth,
-          height: _GameRow.cardHeight,
+          width: size.width,
+          height: size.height,
           child: TvFocusable(
             autofocus: autofocus,
             scale: 1.15,

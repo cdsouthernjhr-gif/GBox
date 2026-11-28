@@ -1,5 +1,46 @@
 # Release notes
 
+## 0.22.0+27 — GAMEBOX 1.0 Phase 5: performance presets, themes, achievements (pre-release)
+
+**Performance presets** (SETTINGS → Built-in player → *Performance*):
+* **Balanced** keeps the emulators' defaults, as before.
+* **Low** is for older or slower boxes:
+  * N64 at 320×240;
+  * PSP at native 480×272;
+  * DS at native resolution with frameskip;
+  * PS1 with automatic frameskip.
+* **High** is for fast devices:
+  * N64 at 1280×960;
+  * PSP at 3×;
+  * DS at 2×;
+  * PS1 with the enhanced resolution mode.
+* The option names and values come from the emulators' own sources.
+* Options you change in game (BACK → Emulator options) always win over the preset.
+
+**Themes:**
+* **New:** Neon Blue, Purple Galaxy, Retro Grey, Classic Red, 16-bit Blue (neutral names; no console brands).
+* **Renamed:** "Retro Arcade" is now **Classic Arcade**, and "Minimal" is now **Minimal Dark**. Your choice is kept.
+* Players can have their own theme.
+* **Game cards on HOME:** small (as before), medium or large.
+* **Reduce effects:** one switch that turns off all non-essential animations, blur and sounds.
+* Background music is **not** included: GAMEBOX ships no music.
+
+**Achievements** (SETTINGS → Achievements, or Players → Achievements). They are kept on this device only, for the player playing now:
+* **Milestones**, with progress bars. Examples:
+  * first game;
+  * 5 and 25 different games;
+  * 3 systems;
+  * 1, 10 and 50 hours;
+  * 10 and 100 games in the library;
+  * 5 favourites.
+* They are checked when you come back from a game and after a library scan. A message says what you unlocked.
+* **My goals:** set your own, e.g. "Finish Alpha Quest", tick them off, remove them.
+* Play time is the time GAMEBOX was in the background, an upper bound. No external achievement service is used.
+
+**Database schema v9:** two new tables for achievements. As before, a copy is kept before upgrading, with checks and rollback.
+
+**Not yet checked on a device:** the presets' effect on speed and look, and the new themes on a TV.
+
 ## 0.21.0+26 — GAMEBOX 1.0 Phase 4: players and local multiplayer (pre-release)
 
 **New: players (local profiles).** Open them from SETTINGS → Players, or the player tile in HOME's Quick actions.

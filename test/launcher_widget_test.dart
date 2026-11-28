@@ -14,6 +14,7 @@ import 'package:gamebox/features/game_scraper/cover_art_service.dart';
 import 'package:gamebox/features/game_library/game_detail_screen.dart';
 import 'package:gamebox/features/launcher/launcher_shell.dart';
 import 'package:gamebox/features/profiles/profiles_screen.dart';
+import 'package:gamebox/features/achievements/achievements_screen.dart';
 import 'package:gamebox/integrations/emulator_adapters/custom_emulator.dart';
 import 'package:gamebox/features/settings/settings_screen.dart';
 import 'player_covers_test.dart' show ps2Iso;
@@ -182,7 +183,7 @@ void main() {
     await tester.runAsync(() => services.settings.set(SettingsKeys.theme, AppThemeId.retroArcade.name));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Retro Arcade'), findsOneWidget);
+    expect(find.text('Classic Arcade'), findsOneWidget);
     expect(await tester.runAsync(() => services.db.getSetting(SettingsKeys.theme)), 'retroArcade');
     await shutdown(tester);
   });
@@ -265,7 +266,7 @@ void main() {
   testWidgets('mapping wizard: binds pad keys, ignores B→BACK fallback, remote BACK skips', (tester) async {
     await boot(tester);
     await go(tester, LauncherSection.settings);
-    await tester.ensureVisible(find.text('Controllers'));
+    await tester.scrollUntilVisible(find.text('Controllers'), 120, scrollable: find.byType(Scrollable).last);
     await settle(tester);
     await tester.tap(find.text('Controllers'));
     await settle(tester);
@@ -1030,6 +1031,22 @@ void main() {
     await settleUntil(tester, () => services.profiles.active.value?.name == 'Ana');
     expect(services.db.activeProfileId, services.profiles.active.value!.id);
     expect(find.text('Playing now'), findsOneWidget);
+    await shutdown(tester);
+  });
+
+  testWidgets('Achievements screen shows milestones and adds a goal', (tester) async {
+    await boot(tester);
+    Navigator.of(tester.element(find.byType(Scaffold).first))
+        .push(MaterialPageRoute<void>(builder: (_) => const AchievementsScreen()));
+    await settleUntil(tester, () => find.text('Press Start').evaluate().isNotEmpty);
+    expect(find.text('Press Start'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('goal-text')), 200, scrollable: find.byType(Scrollable).last);
+    await settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('goal-text')), 'Finish Alpha');
+    await tester.tap(find.text('Add goal'));
+    await settleUntil(tester, () => find.text('Finish Alpha', skipOffstage: false).evaluate().isNotEmpty);
+    expect(find.text('Finish Alpha', skipOffstage: false), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await shutdown(tester);
   });
 }

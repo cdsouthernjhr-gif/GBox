@@ -90,6 +90,7 @@ class LauncherShellState extends State<LauncherShell> {
     s.launcher.playerCrash.addListener(_onPlayerCrash);
     if (s.launcher.playerCrash.value != null) WidgetsBinding.instance.addPostFrameCallback((_) => _onPlayerCrash());
     s.launcher.playerCouldNotOpen.addListener(_onCouldNotOpen);
+    s.achievements.justUnlocked.addListener(_onAchievements);
     _subs.add(s.storage.notifications.stream.listen(notify));
   }
 
@@ -109,6 +110,17 @@ class LauncherShellState extends State<LauncherShell> {
     showPlayerCrashDialog(context, crash);
   }
 
+  void _onAchievements() {
+    final s = _services;
+    final list = s?.achievements.justUnlocked.value ?? const [];
+    if (list.isEmpty || !mounted) return;
+    s!.achievements.justUnlocked.value = const [];
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 5),
+      content: Text('Achievement unlocked: ${list.map((a) => a.title).join(', ')}'),
+    ));
+  }
+
   Future<void> _onCouldNotOpen() async {
     final s = _services;
     final id = s?.launcher.playerCouldNotOpen.value;
@@ -123,6 +135,7 @@ class LauncherShellState extends State<LauncherShell> {
   @override
   void dispose() {
     _services?.launcher.playerCouldNotOpen.removeListener(_onCouldNotOpen);
+    _services?.achievements.justUnlocked.removeListener(_onAchievements);
     _services?.launcher.finishedSession.removeListener(_onFinished);
     _services?.launcher.playerCrash.removeListener(_onPlayerCrash);
     for (final s in _subs) {

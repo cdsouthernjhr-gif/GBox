@@ -51,6 +51,8 @@ class GameWithStatus {
   SaveBackups,
   Benchmarks,
   AppSettings,
+  UserAchievements,
+  CustomAchievements,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e, {this.preUpgradeBackup});
@@ -110,7 +112,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump on every schema change and add a step in [migration].
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -223,6 +225,11 @@ class AppDatabase extends _$AppDatabase {
             // Controller setups belong to a profile; existing ones to the default.
             await m.addColumn(controllerProfiles, controllerProfiles.profileId);
             await customStatement('UPDATE controller_profiles SET profile_id = ?', [defaultProfileId]);
+          }
+          if (from < 9) {
+            await m.createTable(userAchievements);
+            await m.create(idxUserAchievement);
+            await m.createTable(customAchievements);
           }
   }
 

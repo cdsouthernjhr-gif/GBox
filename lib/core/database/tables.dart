@@ -556,3 +556,33 @@ class AppSettings extends Table {
   @override
   Set<Column> get primaryKey => {key};
 }
+
+// ----------------------------------------------------------- achievements --
+
+/// Built-in achievements a profile unlocked (schema v9). Definitions are in
+/// code (features/achievements); only the unlock is stored.
+@DataClassName('UserAchievementRow')
+@TableIndex(name: 'idx_user_achievement', columns: {#profileId, #achievementId}, unique: true)
+class UserAchievements extends Table {
+  TextColumn get id => text().clientDefault(newUuid)();
+  TextColumn get profileId => text().references(Profiles, #id, onDelete: KeyAction.cascade)();
+  TextColumn get achievementId => text()();
+  DateTimeColumn get unlockedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Goals a player sets themselves, e.g. "Finish Alpha Quest" (schema v9).
+@DataClassName('CustomAchievementRow')
+class CustomAchievements extends Table {
+  TextColumn get id => text().clientDefault(newUuid)();
+  TextColumn get profileId => text().references(Profiles, #id, onDelete: KeyAction.cascade)();
+  IntColumn get gameId => integer().nullable().references(Games, #id, onDelete: KeyAction.setNull)();
+  TextColumn get title => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get doneAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

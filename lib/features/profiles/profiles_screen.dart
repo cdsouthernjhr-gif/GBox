@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../shared/widgets/tv_widgets.dart';
 import 'profile_service.dart';
+import '../achievements/achievements_screen.dart';
 
 /// Players: choose who is playing, add, edit or remove profiles.
 class ProfilesScreen extends StatelessWidget {
@@ -24,6 +25,12 @@ class ProfilesScreen extends StatelessWidget {
             subtitle: 'Each player has their own favourites, play history and controller setup. Games are shared.',
             actions: [
               TvButton(label: 'Back', icon: Icons.arrow_back_rounded, onPressed: () => Navigator.pop(context)),
+              TvButton(
+                label: 'Achievements',
+                icon: Icons.emoji_events_rounded,
+                onPressed: () =>
+                    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AchievementsScreen())),
+              ),
               TvButton(
                 label: 'Add player',
                 icon: Icons.person_add_alt_1_rounded,

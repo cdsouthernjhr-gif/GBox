@@ -2,6 +2,8 @@
 
 GAMEBOX turns an Android TV box into a dedicated gaming console. It's a full-screen launcher that can be set as the Android HOME app. It scans the device's hardware, keeps an offline game library and detects controllers and storage. It also manages external emulator apps.
 
+> **0.22.0 (Phase 5):** performance presets (Low / Balanced / High), seven themes, card sizes, Reduce effects, local achievements and goals.
+>
 > **0.21.0 (Phase 4):** players (profiles) with their own favourites, history, controller setup and theme; player slots for local multiplayer in the built-in player.
 >
 > **0.20.0 (Phase 3):** 10 save-state slots with checksums in the built-in player, verified restores, an emulator per game, built-in cores in EMULATORS.

@@ -18,6 +18,7 @@ import '../core/rom/console_detector.dart';
 import '../integrations/emulator_adapters/launcher_registry.dart' show setCustomEmulators;
 import '../features/game_scraper/cover_art_service.dart';
 import '../features/profiles/profile_service.dart';
+import '../features/achievements/achievement_service.dart';
 import '../features/emulator_manager/retroarch_playlist_service.dart';
 import '../features/rom_manager/rom_search_service.dart';
 import '../features/storage_manager/roms_migration_service.dart';
@@ -111,10 +112,12 @@ class AppServices {
       )
       ..touchControls = ((core) => settings.state.value.touchFor(core).name)
       ..playerShader = ((core) => settings.state.value.shaderFor(core).wire)
+      ..performancePreset = (() => settings.state.value.performancePreset.name)
       ..controllerPorts = (() => {
             for (final e in controllerConfig.players.value.entries)
               if (e.value != null && e.value! >= 1 && e.value! <= 4) e.key: e.value! - 1,
           });
+    achievements = AchievementService(db);
     profiles = ProfileService(db: db, settings: settings, onSwitched: () => controllerConfig.reload());
     covers = CoverArtService(
       db: db,
@@ -168,6 +171,9 @@ class AppServices {
 
   /// Local player profiles.
   late final ProfileService profiles;
+
+  /// Local achievements of the active player.
+  late final AchievementService achievements;
   late final LaunchService launcher;
   late final ControllerConfigService controllerConfig;
   late final SourceService sources;
@@ -196,7 +202,10 @@ class AppServices {
   }
 
   void _onScanProgress() {
-    if (!library.progress.value.running && library.progress.value.finishedAt != null) refreshPlaylistsSoon();
+    if (!library.progress.value.running && library.progress.value.finishedAt != null) {
+      refreshPlaylistsSoon();
+      unawaited(achievements.evaluate().then((_) {}, onError: (Object e) => AppLogger.instance.warn('$e')));
+    }
   }
 
   /// `<primary app folder>/GAMEBOX`.
@@ -209,7 +218,11 @@ class AppServices {
   Future<void> initialize() async {
     // Returning from an emulator ends the play session.
     _lifecycle = AppLifecycleListener(onResume: () {
-      launcher.onReturned();
+      // Back from a game: the session ends, then milestones are checked.
+      launcher.onReturned().then((_) => achievements.evaluate()).catchError((Object e) {
+        AppLogger.instance.warn('Checking achievements failed: $e');
+        return const <Achievement>[];
+      });
       downloads.resumeAfterGameplay();
       unawaited(_onStorageAccessMaybeChanged());
     });

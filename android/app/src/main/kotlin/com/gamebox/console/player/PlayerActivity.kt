@@ -40,6 +40,7 @@ import java.lang.ref.WeakReference
  *  shader     display filter: "default" | "sharp" | "crt" | "lcd" | "smooth"
  *  profile    GAMEBOX profile id (recorded with save states)
  *  ports      JSON {controller descriptor: port 0–3} from the player slots
+ *  preset     performance preset: "low" | "balanced" | "high"
  *
  * Emulator (core) options changed in the pause menu are kept per core in
  * files/core_options/<core>.json and applied on every start.
@@ -197,12 +198,40 @@ class PlayerActivity : ComponentActivity() {
         else -> arrayOf()
     }
 
-    /** Built-in defaults, overridden by the options the user saved for this core. */
+    /**
+     * Built-in defaults, then the performance preset, then the options the
+     * user changed for this core (those always win).
+     */
     private fun startVariables(core: String): Array<Variable> {
         val m = LinkedHashMap<String, String>()
         for (v in coreVariables(core)) m[v.key!!] = v.value!!
+        m.putAll(presetVariables(core, intent.getStringExtra(EXTRA_PRESET)))
         m.putAll(CoreOptions.load(this, core))
         return m.map { (k, v) -> Variable(k, v) }.toTypedArray()
+    }
+
+    /**
+     * Performance presets: "balanced" changes nothing (the cores' defaults).
+     * Option names and values are the cores' own (libretro_core_options.h of
+     * PPSSPP, Mupen64Plus-Next, PCSX ReARMed, DeSmuME); a core ignores
+     * values it doesn't know.
+     */
+    private fun presetVariables(core: String, preset: String?): Map<String, String> = when (preset) {
+        "low" -> when (core) {
+            "ppsspp" -> mapOf("ppsspp_internal_resolution" to "480x272")
+            "mupen64plus_next_gles3" -> mapOf("mupen64plus-43screensize" to "320x240", "mupen64plus-EnableNativeResFactor" to "0")
+            "pcsx_rearmed" -> mapOf("pcsx_rearmed_frameskip_type" to "auto")
+            "desmume" -> mapOf("desmume_internal_resolution" to "256x192", "desmume_frameskip" to "1")
+            else -> emptyMap()
+        }
+        "high" -> when (core) {
+            "ppsspp" -> mapOf("ppsspp_internal_resolution" to "1440x816")
+            "mupen64plus_next_gles3" -> mapOf("mupen64plus-43screensize" to "1280x960")
+            "desmume" -> mapOf("desmume_internal_resolution" to "512x384")
+            "pcsx_rearmed" -> mapOf("pcsx_rearmed_neon_enhancement_enable" to "enabled")
+            else -> emptyMap()
+        }
+        else -> emptyMap()
     }
 
     private fun shaderFor(name: String?): ShaderConfig = when (name) {
@@ -524,6 +553,7 @@ class PlayerActivity : ComponentActivity() {
         const val EXTRA_SHADER = "shader"
         const val EXTRA_PROFILE = "profile"
         const val EXTRA_PORTS = "ports"
+        const val EXTRA_PRESET = "preset"
 
         /**
          * Android key → key code LibretroDroid understands. Face buttons are

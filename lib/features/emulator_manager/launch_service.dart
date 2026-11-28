@@ -81,6 +81,9 @@ class LaunchService {
   /// Player slots of the connected controllers (descriptor → port).
   Map<String, int> Function()? controllerPorts;
 
+  /// Performance preset of the built-in player (low | balanced | high).
+  String Function()? performancePreset;
+
   final PlatformGateway _gateway;
   final AppDatabase _db;
   final EmulatorDetectionService _emulators;
@@ -287,6 +290,7 @@ class LaunchService {
       shader: playerShader?.call(builtInCores[game.consoleId] ?? '') ?? 'default',
       profileId: _db.activeProfileId,
       controllerPorts: controllerPorts?.call() ?? const {},
+      preset: performancePreset?.call() ?? 'balanced',
     );
     final name = choice.adapter.emulator.name;
     final plan = choice.adapter.plan(target, env, opts);

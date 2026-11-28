@@ -104,6 +104,7 @@ class LaunchEnvironment {
     this.shader = 'default',
     this.profileId,
     this.controllerPorts = const {},
+    this.preset = 'balanced',
   });
 
   /// Package of the installed emulator build being used.
@@ -128,6 +129,9 @@ class LaunchEnvironment {
   /// Local multiplayer: controller descriptor → player port (0 = player 1),
   /// from the player slots set under Controllers.
   final Map<String, int> controllerPorts;
+
+  /// Built-in player performance preset (PerformancePreset name).
+  final String preset;
 }
 
 /// A user-selectable option, e.g. a RetroArch core.

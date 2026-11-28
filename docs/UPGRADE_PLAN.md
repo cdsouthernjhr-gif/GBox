@@ -117,6 +117,8 @@ The brief leaves these open, or asks for something the audit found impossible or
 
 ## Phase 5: performance and themes (target 0.25)
 
+**Status:** done in 0.22.0, except background music and in-game FPS; see [PHASE2_3_REPORT.md](PHASE2_3_REPORT.md).
+
 1. **Performance presets** (Low / Balanced / High), mapped to existing core options (resolution, frameskip) and display filters. FPS is shown only where LibretroDroid exposes frame events. No continuous background benchmark.
 2. **Themes (D10):**
    * the seven themes;

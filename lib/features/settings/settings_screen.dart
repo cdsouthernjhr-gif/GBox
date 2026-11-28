@@ -11,6 +11,7 @@ import '../compatibility/device_report_screen.dart';
 import '../controller_manager/controllers_screen.dart';
 import '../storage_manager/storage_screen.dart';
 import '../profiles/profiles_screen.dart';
+import '../achievements/achievements_screen.dart';
 import '../performance/performance_screen.dart';
 import 'settings_actions.dart';
 
@@ -100,6 +101,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               onSelect: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfilesScreen())),
             ),
           ),
+          _Row(
+            title: 'Achievements',
+            value: 'Milestones and your own goals, for the player playing now',
+            action: 'Open ›',
+            onSelect: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const AchievementsScreen())),
+          ),
           const SizedBox(height: 12),
           const SectionHeader('Devices and storage'),
           _Row(
@@ -116,7 +123,23 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
           ),
           const SizedBox(height: 12),
           const SectionHeader('General'),
-            _Choice<RowOrder>(
+            _Choice<CardSize>(
+            title: 'Game cards on HOME',
+            value: st.cardSize,
+            values: CardSize.values,
+            label: (v) => v.label,
+            onChanged: (v) => s.settings.set(SettingsKeys.cardSize, v.name),
+          ),
+          _Toggle(
+            title: 'Reduce effects',
+            subtitle: 'Turns off all animations, blur and sounds that are not needed (also saves power)',
+            value: !st.animations && !st.sounds,
+            onChanged: (v) async {
+              await s.settings.set(SettingsKeys.animations, !v);
+              await s.settings.set(SettingsKeys.sounds, !v);
+            },
+          ),
+          _Choice<RowOrder>(
               title: 'Systems on HOME',
               value: st.rowOrder,
               values: RowOrder.values,
@@ -227,6 +250,13 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
               PlayerTouch.off => 'Never',
             },
             onChanged: (v) => s.settings.set(SettingsKeys.playerTouch, v.name),
+          ),
+          _Choice<PerformancePreset>(
+            title: 'Performance',
+            value: st.performancePreset,
+            values: PerformancePreset.values,
+            label: (v) => v.label,
+            onChanged: (v) => s.settings.set(SettingsKeys.performancePreset, v.name),
           ),
           _Row(
             title: 'Settings for each emulator',

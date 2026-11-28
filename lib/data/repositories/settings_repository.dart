@@ -2,19 +2,38 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Size;
 
 import '../../core/constants/custom_console.dart';
 import '../../core/database/app_database.dart';
 import '../../integrations/emulator_adapters/custom_emulator.dart';
 
-enum AppThemeId { modernRetro, darkGaming, retroArcade, minimal, wallpaper }
+/// Themes. Ids are stored in the settings: never rename them (labels can
+/// change). The console-inspired ones have neutral names on purpose.
+enum AppThemeId {
+  modernRetro,
+  neonBlue,
+  purpleGalaxy,
+  retroArcade,
+  retroGrey,
+  classicRed,
+  blue16bit,
+  darkGaming,
+  minimal,
+  wallpaper,
+}
 
 extension AppThemeIdLabel on AppThemeId {
   String get label => switch (this) {
         AppThemeId.modernRetro => 'Modern Retro',
+        AppThemeId.neonBlue => 'Neon Blue',
+        AppThemeId.purpleGalaxy => 'Purple Galaxy',
+        AppThemeId.retroGrey => 'Retro Grey',
+        AppThemeId.classicRed => 'Classic Red',
+        AppThemeId.blue16bit => '16-bit Blue',
         AppThemeId.darkGaming => 'Dark Gaming',
-        AppThemeId.retroArcade => 'Retro Arcade',
-        AppThemeId.minimal => 'Minimal',
+        AppThemeId.retroArcade => 'Classic Arcade',
+        AppThemeId.minimal => 'Minimal Dark',
         AppThemeId.wallpaper => 'Custom Wallpaper',
       };
 }
@@ -53,7 +72,15 @@ class SettingsState {
     this.customEmulators = const [],
     this.customConsoles = const [],
     this.activeProfileId,
+    this.performancePreset = PerformancePreset.balanced,
+    this.cardSize = CardSize.small,
   });
+
+  /// Size of the game cards on HOME (Phase 5).
+  final CardSize cardSize;
+
+  /// Built-in player performance preset (Phase 5).
+  final PerformancePreset performancePreset;
 
   /// The player profile chosen last (Phase 4).
   final String? activeProfileId;
@@ -174,6 +201,9 @@ class SettingsState {
       customEmulators: CustomEmulator.decodeList(m[SettingsKeys.customEmulators]),
       customConsoles: CustomConsole.decodeList(m[SettingsKeys.customConsoles]),
       activeProfileId: (m[SettingsKeys.activeProfile]?.isEmpty ?? true) ? null : m[SettingsKeys.activeProfile],
+      cardSize: CardSize.values.asNameMap()[m[SettingsKeys.cardSize]] ?? CardSize.small,
+      performancePreset:
+          PerformancePreset.values.asNameMap()[m[SettingsKeys.performancePreset]] ?? PerformancePreset.balanced,
       playerCores: {
         for (final e in m.entries)
           if (e.key.startsWith(SettingsKeys.playerCorePrefix) && e.value.isNotEmpty) e.key: e.value,
@@ -232,6 +262,8 @@ abstract final class SettingsKeys {
   static const customEmulators = 'emulators.custom';
   static const customConsoles = 'consoles.custom';
   static const activeProfile = 'profiles.active';
+  static const performancePreset = 'performance.preset';
+  static const cardSize = 'launcher.card_size';
   static String playerCore(String core, String name) => '$playerCorePrefix$core.$name';
 }
 
@@ -272,6 +304,29 @@ enum RowOrder { mostGames, recentlyPlayed, alphabetical }
 /// Built-in player on-screen controls: automatic (phones without a
 /// controller), always, never.
 enum PlayerTouch { auto, on, off }
+
+/// HOME game card sizes (cover ratio 3:4). Small is the 0.14 default.
+enum CardSize {
+  small('Small (more games per row)', Size(84, 112)),
+  medium('Medium', Size(104, 139)),
+  large('Large (easier to read from afar)', Size(124, 165));
+
+  const CardSize(this.label, this.size);
+  final String label;
+  final Size size;
+}
+
+/// Built-in player performance preset. Balanced keeps the emulators'
+/// defaults; Low lowers N64/PSP/NDS rendering resolution and lets PS1 skip
+/// frames; High raises the resolution. Options changed in game win.
+enum PerformancePreset {
+  low('Low (older or slower devices)'),
+  balanced('Balanced (the emulators\' defaults)'),
+  high('High (fast devices, sharper 3D)');
+
+  const PerformancePreset(this.label);
+  final String label;
+}
 
 /// Built-in player display filter (LibretroDroid shaders). [wire] is the
 /// value sent to the player.

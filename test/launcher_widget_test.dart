@@ -1049,4 +1049,18 @@ void main() {
     expect(tester.takeException(), isNull);
     await shutdown(tester);
   });
+
+  testWidgets('backups go to the library location when GAMEBOX can write there (they survive uninstalling)',
+      (tester) async {
+    late String pub;
+    await boot(tester, prepare: (root) {
+      pub = '${Directory(root).parent.path}/emulated0';
+      gateway.storageStatus =
+          StorageAccessStatus(sdkInt: 33, granted: true, allFilesMode: true, settingsAvailable: true, publicRoot: pub);
+    });
+    await tester.runAsync(() => services.location.refreshAccess());
+    expect(await tester.runAsync(() => services.dataRoot()), '$pub/GAMEBOX');
+    expect(await tester.runAsync(() => services.gameboxRoot()), isNot('$pub/GAMEBOX'), reason: 'the app folder is elsewhere');
+    await shutdown(tester);
+  });
 }

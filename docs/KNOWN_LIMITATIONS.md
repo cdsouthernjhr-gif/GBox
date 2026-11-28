@@ -95,6 +95,11 @@
 * GAMEBOX can't know how an unknown emulator accepts games: *Open the game file* works only with apps that open files sent from a file manager; otherwise use *Open the app only*. Game files GAMEBOX can't share (no content link) can't be sent.
 * Only apps with a launcher icon can be picked (Android 11+ package visibility).
 
+## Backups and rollback (1.0)
+
+* Since 0.23.0 library and save backups go to the library location when GAMEBOX can write it directly (`Internal storage/GAMEBOX/Backups`). With a picked folder (SAF) or the app folder, and for older backups, they are in the app folder, which uninstalling deletes; copy them elsewhere first (INSTALLATION_GUIDE → Rollback).
+* Opening a newer database in an older GAMEBOX is not supported or tested.
+
 ## Built-in player (0.12.0)
 
 * Bundled cores: NES, SNES, Game Boy/Color/Advance, Mega Drive/Master System, PS1, N64, NDS, PSP (PSP on ARM only). Saturn, Dreamcast, PS2, GameCube/Wii still need an emulator app.

@@ -88,7 +88,9 @@ class AppServices {
     }
 
     this.gameboxRoot = gameboxRoot;
-    saves = SaveService(gateway: gateway, db: db, settings: settings, gameboxRoot: gameboxRoot);
+    // Save backups and exports go to the library location (e.g. Internal
+    // storage/GAMEBOX), which survives uninstalling; the app folder otherwise.
+    saves = SaveService(gateway: gateway, db: db, settings: settings, gameboxRoot: dataRoot);
     compatibility = CompatibilityService(db, device);
     benchmarks = BenchmarkService(db, device);
     location = LibraryLocationService(
@@ -210,6 +212,17 @@ class AppServices {
 
   /// `<primary app folder>/GAMEBOX`.
   late final Future<String> Function() gameboxRoot;
+
+  /// GAMEBOX's data folder at the library location (`<base>/GAMEBOX`) when
+  /// GAMEBOX can write there directly, else [gameboxRoot]. Backups go here,
+  /// so they survive uninstalling.
+  Future<String> dataRoot() async {
+    try {
+      final base = await location.localBase();
+      if (base != null) return '$base/GAMEBOX';
+    } catch (_) {}
+    return gameboxRoot();
+  }
   AppLifecycleListener? _lifecycle;
   Timer? _autoScanDebounce;
 

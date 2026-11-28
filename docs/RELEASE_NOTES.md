@@ -1,5 +1,35 @@
 # Release notes
 
+## 0.20.0+25 — GAMEBOX 1.0 Phase 3: save slots, safer restores, an emulator per game (pre-release)
+
+**Built-in player saves:**
+* **10 save-state slots** (0–9) per game: BACK → *Save state…* / *Load state…*. Slot 0 is the state saved by earlier versions, so it still loads. The other slots use RetroArch's names (`.state1` … `.state9`).
+* Before a slot is overwritten, its previous state is kept as `.bak`.
+* Each state gets a `.json` record of:
+  * the emulator (core);
+  * the GAMEBOX version that bundled it;
+  * the profile;
+  * the time;
+  * a SHA-256.
+* A damaged state, or one made by another emulator, is not loaded; GAMEBOX says why.
+
+**Restoring backups (Save Manager):**
+* Every backup now records a SHA-256. Before restoring, GAMEBOX:
+  * checks the backup is unchanged;
+  * checks there is free space;
+  * asks for confirmation;
+  * keeps the current save as a new backup first (as before).
+* Database schema **v7**: one column, `save_backups.sha256`. As with v6, a copy (`gamebox.before-v7.sqlite`) is kept before upgrading, and the upgrade is checked and rolled back on any problem.
+
+**An emulator per game:** *Play with…* → **Always use for this game** makes that game start in the chosen emulator; other games of the console keep the console default. The game page shows *Always plays with …*, with *Use the console default* to undo.
+
+**EMULATORS:** a **Built into GAMEBOX** section lists each bundled core with:
+* the systems it plays;
+* whether this device can run it (PPSSPP is ARM only);
+* a link to its settings.
+
+**Not yet checked on a device:** the save slots, the `.json` records and the per-game emulator.
+
 ## 0.19.0+24 — GAMEBOX 1.0 Phase 2: Neo Geo, arcade and Atari in the built-in player (pre-release)
 
 **New systems, played directly in GAMEBOX:**

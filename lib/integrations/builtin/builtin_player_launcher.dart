@@ -160,6 +160,7 @@ class BuiltInPlayerLauncher extends GameLauncherAdapter {
           'title': ?target.title,
           'touch': env.touchControls,
           'shader': env.shader,
+          'profile': ?env.profileId,
           'layout': builtInTouchLayouts[target.consoleId] ?? 'nes',
         },
       ),

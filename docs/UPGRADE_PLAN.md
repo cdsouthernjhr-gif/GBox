@@ -59,6 +59,8 @@ The brief leaves these open, or asks for something the audit found impossible or
 
 ## Phase 2: consoles, library, ROMs, metadata, arcade (target 0.19–0.20)
 
+**Status:** mostly done in 0.19.0; see [PHASE2_3_REPORT.md](PHASE2_3_REPORT.md) for what is left.
+
 1. **Console definitions** become data (built-in table + user systems in the database). Each definition carries:
    * default emulator and supported cores;
    * BIOS requirement and artwork;
@@ -83,6 +85,8 @@ The brief leaves these open, or asks for something the audit found impossible or
    * refresh.
 
 ## Phase 3: emulator manager and save manager (target 0.21–0.22)
+
+**Status:** done in 0.20.0, except core versions for external emulators' saves; see [PHASE2_3_REPORT.md](PHASE2_3_REPORT.md).
 
 1. **Unified emulator manager.** One list of built-in cores, known apps and user apps, showing:
    * version and installation status;

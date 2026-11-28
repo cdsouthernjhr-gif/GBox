@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
+
 import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
@@ -202,6 +204,7 @@ class SaveService {
               sizeBytes: Value(size),
               note: Value(note),
               createdAt: DateTime.now(),
+              sha256: Value(await fileSha256(dest)),
             ));
         n++;
       } catch (e, st) {
@@ -231,6 +234,19 @@ class SaveService {
     if (save == null) {
       return const RestoreResult(
           ok: false, message: 'The original save file is no longer known. Rescan save folders, then try again.');
+    }
+    // The backup must be intact (same SHA-256 as when it was made) ...
+    if (b.sha256 != null && await fileSha256(b.backupPath) != b.sha256) {
+      return const RestoreResult(
+          ok: false, message: 'The backup file is damaged (its checksum changed), so nothing was restored.');
+    }
+    // ... and fit next to the current save, which is copied first.
+    final size = await File(b.backupPath).length();
+    if (!save.path.startsWith('content://')) {
+      final free = await _gateway.freeSpace(File(save.path).parent.path);
+      if (free != null && free < size + 1024 * 1024) {
+        return const RestoreResult(ok: false, message: 'Not enough free space to restore this save.');
+      }
     }
     final safety = await _backupRows([save], note: 'Automatic copy before restore');
     if (safety == 0) {
@@ -312,3 +328,6 @@ String sanitizeFileNameStem(String s) {
   final t = s.replaceAll(RegExp(r'[^A-Za-z0-9 _\-]'), '').trim().replaceAll(RegExp(r'\s+'), '_');
   return t.isEmpty ? 'game' : t;
 }
+
+/// SHA-256 (hex) of a local file, read in chunks.
+Future<String> fileSha256(String path) async => (await sha256.bind(File(path).openRead()).first).toString();

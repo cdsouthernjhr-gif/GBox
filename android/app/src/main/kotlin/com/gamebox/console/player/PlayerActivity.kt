@@ -38,6 +38,7 @@ import java.lang.ref.WeakReference
  *  touch      "auto" | "on" | "off" — on-screen controls
  *  layout     touch layout: "nes", "snes", "gba", "md", "ps1", "n64", "nds", "psp"
  *  shader     display filter: "default" | "sharp" | "crt" | "lcd" | "smooth"
+ *  profile    GAMEBOX profile id (recorded with save states)
  *
  * Emulator (core) options changed in the pause menu are kept per core in
  * files/core_options/<core>.json and applied on every start.
@@ -55,7 +56,9 @@ class PlayerActivity : ComponentActivity() {
     private var menuOpen = false
 
     private val srmFile get() = File(savesDir, "${romFile.nameWithoutExtension}.srm")
-    private val stateFile get() = File(savesDir, "${romFile.nameWithoutExtension}.state")
+    /** Slot 0 is `<game>.state` (as before 0.20), slots 1–9 `<game>.state1`… (RetroArch names). */
+    private fun stateFile(slot: Int) =
+        File(savesDir, "${romFile.nameWithoutExtension}.state${if (slot == 0) "" else slot.toString()}")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -277,14 +280,17 @@ class PlayerActivity : ComponentActivity() {
         // stopped, the core is called directly (useEmulationThread = false).
         retroView.onPause()
         var chosen = 0
-        val items = arrayOf("Resume", "Save state", "Load state", "Restart game", "Emulator options", "Quit to GAMEBOX")
+        val items = arrayOf("Resume", "Save state…", "Load state…", "Restart game", "Emulator options", "Quit to GAMEBOX")
         AlertDialog.Builder(this)
             .setTitle(intent.getStringExtra(EXTRA_TITLE) ?: "Paused")
             .setItems(items) { _, which -> chosen = which }
             .setOnDismissListener {
                 when (chosen) {
-                    1 -> saveState()
-                    2 -> loadState()
+                    1, 2 -> {
+                        // Stays paused until a slot is chosen (or cancelled).
+                        chooseSlot(save = chosen == 1) { resumeFromMenu() }
+                        return@setOnDismissListener
+                    }
                     3 -> runCatching { retroView.reset(false) }
                     4 -> {
                         // Stays paused until the options are closed.
@@ -361,18 +367,87 @@ class PlayerActivity : ComponentActivity() {
             .show()
     }
 
-    /** Called while the emulation thread is stopped (menu open). */
-    private fun saveState() {
-        val ok = runCatching { stateFile.writeBytes(retroView.serializeState(false)) }.isSuccess
-        toast(if (ok) "State saved" else "Could not save the state")
+    /** Slot list (0–9) to save into or load from; loading lists only used slots. */
+    private fun chooseSlot(save: Boolean, onDone: () -> Unit) {
+        val slots = (0..9).filter { save || stateFile(it).isFile }
+        if (slots.isEmpty()) {
+            toast("No saved state yet")
+            return onDone()
+        }
+        val labels = slots.map { slot ->
+            val f = stateFile(slot)
+            if (f.isFile) "Slot $slot · ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(f.lastModified()))}"
+            else "Slot $slot · empty"
+        }.toTypedArray()
+        var picked: Int? = null
+        AlertDialog.Builder(this)
+            .setTitle(if (save) "Save state to…" else "Load state from…")
+            .setItems(labels) { _, which -> picked = slots[which] }
+            .setOnDismissListener {
+                picked?.let { if (save) saveState(it) else loadState(it) }
+                onDone()
+            }
+            .show()
+    }
+
+    /**
+     * Called while the emulation thread is stopped (menu open). The slot's
+     * previous state is kept as `.bak`; a `.json` next to the state records
+     * the core, the GAMEBOX build that bundled it, the time and the SHA-256
+     * (states only load in the same core, often only the same version).
+     */
+    private fun saveState(slot: Int) {
+        val f = stateFile(slot)
+        val ok = runCatching {
+            val bytes = retroView.serializeState(false)
+            if (bytes.isEmpty()) error("empty state")
+            if (f.isFile) f.copyTo(File(f.path + ".bak"), overwrite = true)
+            val tmp = File(f.path + ".tmp")
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(f)) { tmp.copyTo(f, overwrite = true); tmp.delete() }
+            @Suppress("DEPRECATION")
+            val info = packageManager.getPackageInfo(packageName, 0)
+            metaFile(f).writeText(
+                JSONObject()
+                    .put("core", intent.getStringExtra(EXTRA_CORE) ?: "")
+                    .put("gameboxVersion", info.versionName ?: "")
+                    .put("gameboxVersionCode", info.versionCode)
+                    .put("profile", intent.getStringExtra(EXTRA_PROFILE) ?: "")
+                    .put("slot", slot)
+                    .put("createdAt", System.currentTimeMillis())
+                    .put("size", bytes.size)
+                    .put("sha256", sha256(bytes))
+                    .toString(),
+            )
+        }.isSuccess
+        toast(if (ok) "State saved to slot $slot" else "Could not save the state")
     }
 
     /** Called while the emulation thread is stopped (menu open). */
-    private fun loadState() {
-        if (!stateFile.isFile) return toast("No saved state yet")
-        val ok = runCatching { retroView.unserializeState(stateFile.readBytes(), false) }.getOrDefault(false)
-        toast(if (ok) "State loaded" else "Could not load the state")
+    private fun loadState(slot: Int) {
+        val f = stateFile(slot)
+        if (!f.isFile) return toast("Slot $slot is empty")
+        val bytes = runCatching { f.readBytes() }.getOrNull() ?: return toast("Could not read the state")
+        val meta = runCatching { JSONObject(metaFile(f).readText()) }.getOrNull()
+        if (meta != null) {
+            val want = meta.optString("sha256")
+            if (want.isNotEmpty() && want != sha256(bytes)) return toast("This state file is damaged; it was not loaded")
+            val core = meta.optString("core")
+            if (core.isNotEmpty() && core != intent.getStringExtra(EXTRA_CORE)) {
+                return toast("This state was made by another emulator ($core); it was not loaded")
+            }
+        }
+        val ok = runCatching { retroView.unserializeState(bytes, false) }.getOrDefault(false)
+        toast(
+            if (ok) "State loaded from slot $slot"
+            else "Could not load the state (made with another emulator version?)",
+        )
     }
+
+    private fun metaFile(state: File) = File(state.path + ".json")
+
+    private fun sha256(bytes: ByteArray): String =
+        java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     /**
      * Battery saves (SRAM) are written whenever the player is left. Only
@@ -436,6 +511,7 @@ class PlayerActivity : ComponentActivity() {
         const val EXTRA_TOUCH = "touch"
         const val EXTRA_LAYOUT = "layout"
         const val EXTRA_SHADER = "shader"
+        const val EXTRA_PROFILE = "profile"
 
         /**
          * Android key → key code LibretroDroid understands. Face buttons are

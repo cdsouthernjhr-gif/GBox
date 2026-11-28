@@ -15337,6 +15337,15 @@ class $SaveBackupsTable extends SaveBackups
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -15346,6 +15355,7 @@ class $SaveBackupsTable extends SaveBackups
     sizeBytes,
     note,
     createdAt,
+    sha256,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -15405,6 +15415,12 @@ class $SaveBackupsTable extends SaveBackups
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    }
     return context;
   }
 
@@ -15442,6 +15458,10 @@ class $SaveBackupsTable extends SaveBackups
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      ),
     );
   }
 
@@ -15459,6 +15479,9 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
   final int? sizeBytes;
   final String? note;
   final DateTime createdAt;
+
+  /// SHA-256 of the backup file when it was made (checked before restoring).
+  final String? sha256;
   const SaveBackupRow({
     required this.id,
     this.gameId,
@@ -15467,6 +15490,7 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
     this.sizeBytes,
     this.note,
     required this.createdAt,
+    this.sha256,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -15486,6 +15510,9 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
       map['note'] = Variable<String>(note);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || sha256 != null) {
+      map['sha256'] = Variable<String>(sha256);
+    }
     return map;
   }
 
@@ -15504,6 +15531,9 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
           : Value(sizeBytes),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       createdAt: Value(createdAt),
+      sha256: sha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sha256),
     );
   }
 
@@ -15520,6 +15550,7 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
       sizeBytes: serializer.fromJson<int?>(json['sizeBytes']),
       note: serializer.fromJson<String?>(json['note']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      sha256: serializer.fromJson<String?>(json['sha256']),
     );
   }
   @override
@@ -15533,6 +15564,7 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
       'sizeBytes': serializer.toJson<int?>(sizeBytes),
       'note': serializer.toJson<String?>(note),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'sha256': serializer.toJson<String?>(sha256),
     };
   }
 
@@ -15544,6 +15576,7 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
     Value<int?> sizeBytes = const Value.absent(),
     Value<String?> note = const Value.absent(),
     DateTime? createdAt,
+    Value<String?> sha256 = const Value.absent(),
   }) => SaveBackupRow(
     id: id ?? this.id,
     gameId: gameId.present ? gameId.value : this.gameId,
@@ -15552,6 +15585,7 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
     sizeBytes: sizeBytes.present ? sizeBytes.value : this.sizeBytes,
     note: note.present ? note.value : this.note,
     createdAt: createdAt ?? this.createdAt,
+    sha256: sha256.present ? sha256.value : this.sha256,
   );
   SaveBackupRow copyWithCompanion(SaveBackupsCompanion data) {
     return SaveBackupRow(
@@ -15566,6 +15600,7 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
       sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
       note: data.note.present ? data.note.value : this.note,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
     );
   }
 
@@ -15578,7 +15613,8 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
           ..write('backupPath: $backupPath, ')
           ..write('sizeBytes: $sizeBytes, ')
           ..write('note: $note, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('sha256: $sha256')
           ..write(')'))
         .toString();
   }
@@ -15592,6 +15628,7 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
     sizeBytes,
     note,
     createdAt,
+    sha256,
   );
   @override
   bool operator ==(Object other) =>
@@ -15603,7 +15640,8 @@ class SaveBackupRow extends DataClass implements Insertable<SaveBackupRow> {
           other.backupPath == this.backupPath &&
           other.sizeBytes == this.sizeBytes &&
           other.note == this.note &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.sha256 == this.sha256);
 }
 
 class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
@@ -15614,6 +15652,7 @@ class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
   final Value<int?> sizeBytes;
   final Value<String?> note;
   final Value<DateTime> createdAt;
+  final Value<String?> sha256;
   const SaveBackupsCompanion({
     this.id = const Value.absent(),
     this.gameId = const Value.absent(),
@@ -15622,6 +15661,7 @@ class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
     this.sizeBytes = const Value.absent(),
     this.note = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.sha256 = const Value.absent(),
   });
   SaveBackupsCompanion.insert({
     this.id = const Value.absent(),
@@ -15631,6 +15671,7 @@ class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
     this.sizeBytes = const Value.absent(),
     this.note = const Value.absent(),
     required DateTime createdAt,
+    this.sha256 = const Value.absent(),
   }) : backupPath = Value(backupPath),
        createdAt = Value(createdAt);
   static Insertable<SaveBackupRow> custom({
@@ -15641,6 +15682,7 @@ class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
     Expression<int>? sizeBytes,
     Expression<String>? note,
     Expression<DateTime>? createdAt,
+    Expression<String>? sha256,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -15650,6 +15692,7 @@ class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
       if (sizeBytes != null) 'size_bytes': sizeBytes,
       if (note != null) 'note': note,
       if (createdAt != null) 'created_at': createdAt,
+      if (sha256 != null) 'sha256': sha256,
     });
   }
 
@@ -15661,6 +15704,7 @@ class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
     Value<int?>? sizeBytes,
     Value<String?>? note,
     Value<DateTime>? createdAt,
+    Value<String?>? sha256,
   }) {
     return SaveBackupsCompanion(
       id: id ?? this.id,
@@ -15670,6 +15714,7 @@ class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
       sizeBytes: sizeBytes ?? this.sizeBytes,
       note: note ?? this.note,
       createdAt: createdAt ?? this.createdAt,
+      sha256: sha256 ?? this.sha256,
     );
   }
 
@@ -15697,6 +15742,9 @@ class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
     return map;
   }
 
@@ -15709,7 +15757,8 @@ class SaveBackupsCompanion extends UpdateCompanion<SaveBackupRow> {
           ..write('backupPath: $backupPath, ')
           ..write('sizeBytes: $sizeBytes, ')
           ..write('note: $note, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('sha256: $sha256')
           ..write(')'))
         .toString();
   }
@@ -29717,6 +29766,7 @@ typedef $$SaveBackupsTableCreateCompanionBuilder =
       Value<int?> sizeBytes,
       Value<String?> note,
       required DateTime createdAt,
+      Value<String?> sha256,
     });
 typedef $$SaveBackupsTableUpdateCompanionBuilder =
     SaveBackupsCompanion Function({
@@ -29727,6 +29777,7 @@ typedef $$SaveBackupsTableUpdateCompanionBuilder =
       Value<int?> sizeBytes,
       Value<String?> note,
       Value<DateTime> createdAt,
+      Value<String?> sha256,
     });
 
 final class $$SaveBackupsTableReferences
@@ -29799,6 +29850,11 @@ class $$SaveBackupsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -29883,6 +29939,11 @@ class $$SaveBackupsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$GamesTableOrderingComposer get gameId {
     final $$GamesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -29955,6 +30016,9 @@ class $$SaveBackupsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
 
   $$GamesTableAnnotationComposer get gameId {
     final $$GamesTableAnnotationComposer composer = $composerBuilder(
@@ -30038,6 +30102,7 @@ class $$SaveBackupsTableTableManager
                 Value<int?> sizeBytes = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> sha256 = const Value.absent(),
               }) => SaveBackupsCompanion(
                 id: id,
                 gameId: gameId,
@@ -30046,6 +30111,7 @@ class $$SaveBackupsTableTableManager
                 sizeBytes: sizeBytes,
                 note: note,
                 createdAt: createdAt,
+                sha256: sha256,
               ),
           createCompanionCallback:
               ({
@@ -30056,6 +30122,7 @@ class $$SaveBackupsTableTableManager
                 Value<int?> sizeBytes = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 required DateTime createdAt,
+                Value<String?> sha256 = const Value.absent(),
               }) => SaveBackupsCompanion.insert(
                 id: id,
                 gameId: gameId,
@@ -30064,6 +30131,7 @@ class $$SaveBackupsTableTableManager
                 sizeBytes: sizeBytes,
                 note: note,
                 createdAt: createdAt,
+                sha256: sha256,
               ),
           withReferenceMapper: (p0) => p0
               .map(

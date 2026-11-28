@@ -10,7 +10,8 @@ import '../../data/repositories/settings_repository.dart';
 import '../../integrations/emulator_adapters/custom_emulator.dart';
 import '../game_library/library_screens.dart' show consoleColor;
 import '../console_manager/consoles_screen.dart';
-import '../settings/settings_screen.dart' show PlayerCoresScreen;
+import '../settings/settings_screen.dart' show PlayerCoresScreen, PlayerCoreSettingsScreen;
+import '../../integrations/builtin/builtin_player_launcher.dart';
 import '../../integrations/emulator_adapters/launcher_registry.dart';
 import '../game_library/game_detail_screen.dart' show ratingColor;
 
@@ -55,15 +56,19 @@ class EmulatorsScreen extends StatelessWidget {
             valueListenable: s.settings.state,
             builder: (context, st, _) {
               final custom = st.customEmulators;
+              final cores = builtInCores.values.toSet().toList();
               return ListView.separated(
-                itemCount: sorted.length + 1 + (custom.isEmpty ? 0 : custom.length + 2),
+                itemCount: cores.length + 1 + sorted.length + 1 + (custom.isEmpty ? 0 : custom.length + 2),
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, i) {
-                  // "Added by you" first, then the emulators GAMEBOX knows.
+                  // Built into GAMEBOX, then "Added by you", then the apps GAMEBOX knows.
+                  if (i == 0) return const SectionHeader('Built into GAMEBOX');
+                  if (i <= cores.length) return _BuiltInCoreTile(cores[i - 1]);
+                  i -= cores.length + 1;
                   if (custom.isNotEmpty) {
                     if (i == 0) return const SectionHeader('Added by you');
                     if (i <= custom.length) return _CustomTile(custom[i - 1]);
-                    if (i == custom.length + 1) return const SectionHeader('Emulators GAMEBOX knows');
+                    if (i == custom.length + 1) return const SectionHeader('Emulator apps GAMEBOX knows');
                     i -= custom.length + 2;
                   }
                   if (i == sorted.length) {
@@ -84,6 +89,69 @@ class EmulatorsScreen extends StatelessWidget {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+/// A core bundled in GAMEBOX: the systems it plays, and whether this device
+/// can run it (PPSSPP is ARM only). Select for its settings.
+class _BuiltInCoreTile extends StatelessWidget {
+  const _BuiltInCoreTile(this.core);
+  final String core;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = servicesOf(context);
+    final t = Theme.of(context).textTheme;
+    final consoles = [
+      for (final e in builtInCores.entries)
+        if (e.value == core) e.key,
+    ];
+    final abis = s.device.state.value.profile?.supportedAbis ?? const <String>[];
+    final runs = builtInSupportsDevice(consoles.first, abis);
+    return TvFocusable(
+      scale: 1.01,
+      padding: const EdgeInsets.all(14),
+      onSelect: () =>
+          Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PlayerCoreSettingsScreen(core: core))),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.memory_rounded, size: 34, color: runs ? Colors.greenAccent : Colors.white38),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Text(builtInCoreNames[core] ?? core, style: t.titleLarge),
+                    ),
+                    runs
+                        ? const StatusChip('Included', color: Colors.greenAccent)
+                        : const StatusChip('Not for this device (ARM only)', color: Colors.orangeAccent),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [for (final c in consoles) StatusChip(consoleById(c)?.name ?? c, color: consoleColor(c))],
+                ),
+                Text(
+                  'Select for display filter, controls and options',
+                  style: t.bodySmall?.copyWith(color: Colors.white38),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

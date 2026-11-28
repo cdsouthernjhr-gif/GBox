@@ -1,0 +1,32 @@
+# GAMEBOX 1.0 — Phase 2 and 3 report (0.19.0, 0.20.0)
+
+## Phase 2 (0.19.0)
+
+| Item | Status | Verification |
+|---|---|---|
+| Neo Geo + Arcade with FinalBurn Neo (romsets played as archives; BIOS sets skipped by the scan; one BIOS folder) | Done | Unit tests (detection, scan, player files, launch plan); widget test (missing BIOS → found next to the game → starts); CI packaging, checksums, alignment, build IDs |
+| Atari 2600 / 7800 / Lynx (Stella, ProSystem, Handy) | Done | Unit tests; CI packaging checks |
+| Missing-BIOS warning before launch (neogeo.zip, lynxboot.img) with *Play anyway* | Done | Widget test |
+| Console availability (Built-in / Needs an emulator app / Not playable yet) | Done | Rendered in widget tests |
+| SHA-256 for ROM files | **Not done**: SHA-1/CRC32 stay for duplicates; saves use SHA-256 since 0.20.0 | — |
+| BIOS hash verification | **Not done**: published hashes (e.g. lynxboot.img MD5) are known; the BIOS screen doesn't check them yet | — |
+| Metadata adapters (screenshots, title screens, refresh) | **Not done** | — |
+| Upgrade test from the real 0.17.0 APK on the CI emulator | **Not done**: CI device tests use debug builds signed with the debug key, which can't update a release-signed install | — |
+
+Known issue found and fixed: the on-device test still expected 16 consoles, so CI failed on 0.19.0 until the test compared with the catalogue (no app change).
+
+## Phase 3 (0.20.0)
+
+| Item | Status | Verification |
+|---|---|---|
+| 10 save-state slots in the built-in player, `.bak` before overwrite, `.json` record (core, GAMEBOX version, profile, time, SHA-256), checks before loading | Done | Kotlin compiles in CI; **not run on a device** (CI device test only checks frames) |
+| Backup SHA-256 (schema v7), verified restore, free-space check, confirmation | Done | Unit test (damaged backup and too little space restore nothing; intact backup restores); migration tests v1–v6 → v7 |
+| Emulator per game (Play with… → Always use for this game; game page shows it, with undo) | Done | Widget test (used for that game only, reset to console default) |
+| Built-in cores in EMULATORS | Done | Widget test |
+| Save records with core version in the database for every emulator | **Partly**: built-in player states carry their record in `.json`; external emulators' saves have no core version (emulators don't expose it) | — |
+| Export/import to USB/SD | Existing (ZIP export to GAMEBOX/Exports, import with safety backup); no new USB/SD picker | — |
+
+## Not claimed
+
+* None of the new cores (FinalBurn Neo, Stella, ProSystem, Handy) has run on a device or in CI.
+* Save slots and per-game emulators are untested on hardware.

@@ -14,6 +14,7 @@ import '../compatibility/compatibility_service.dart';
 import '../compatibility/rating_prompt.dart';
 import '../emulator_manager/launch_dialogs.dart';
 import '../game_scraper/cover_art_service.dart';
+import '../../integrations/emulator_adapters/launcher_registry.dart' show launcherFor;
 import '../save_manager/save_widgets.dart';
 import 'my_games_screen.dart' show headerLabel;
 
@@ -281,6 +282,22 @@ class _BodyState extends State<_Body> {
                 TvButton(label: 'Remove from library', icon: Icons.playlist_remove_rounded, onPressed: _removeFromLibrary),
                 TvButton(label: 'Delete files…', icon: Icons.delete_forever_rounded, onPressed: _delete),
               ]),
+              if (g.preferredEmulatorId != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    StatusChip(
+                      'Always plays with ${launcherFor(g.preferredEmulatorId!)?.emulator.name ?? g.preferredEmulatorId}',
+                      color: GameboxPalette.of(context).focus,
+                      icon: Icons.push_pin_rounded,
+                    ),
+                    TvButton(
+                      label: 'Use the console default',
+                      icon: Icons.undo_rounded,
+                      onPressed: () => s.db.setPreferredEmulator(g.id, null),
+                    ),
+                  ]),
+                ),
               if (_busy) const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator()),
             ]),
           ),

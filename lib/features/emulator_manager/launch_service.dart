@@ -173,6 +173,7 @@ class LaunchService {
     bool remember = false,
     bool checkConsole = true,
     bool checkBios = true,
+    bool? rememberForGame,
   }) async {
     final game = await _db.gameById(gameId);
     final files = await _db.filesForGame(gameId);
@@ -204,6 +205,10 @@ class LaunchService {
     var opts = options ?? <String, String>{};
     if (emulatorId != null) {
       choice = choices.where((c) => c.adapter.emulatorId == emulatorId).firstOrNull;
+    } else if (game.preferredEmulatorId != null &&
+        choices.any((c) => c.installed && c.adapter.emulatorId == game.preferredEmulatorId)) {
+      // The emulator chosen for this game (Play with… → Always use for this game).
+      choice = choices.firstWhere((c) => c.installed && c.adapter.emulatorId == game.preferredEmulatorId);
     } else {
       final profile = await _db.defaultLaunchProfile(game.consoleId);
       if (profile != null) {
@@ -277,6 +282,7 @@ class LaunchService {
       savesDir: prep?.savesDir,
       touchControls: touchControls?.call(builtInCores[game.consoleId] ?? '') ?? 'auto',
       shader: playerShader?.call(builtInCores[game.consoleId] ?? '') ?? 'default',
+      profileId: _db.activeProfileId,
     );
     final name = choice.adapter.emulator.name;
     final plan = choice.adapter.plan(target, env, opts);
@@ -297,6 +303,10 @@ class LaunchService {
         _activeSession = await _db.startPlaySession(gameId, choice.adapter.emulatorId, DateTime.now());
         _activeGame = (gameId, choice.adapter.emulatorId);
         AppLogger.instance.info('Launched game $gameId with $name (${env.installedPackage})');
+        // Last: this write updates the library streams.
+        if (rememberForGame != null) {
+          await _db.setPreferredEmulator(game.id, rememberForGame ? choice.adapter.emulatorId : null);
+        }
         return LaunchOutcome.started(emulatorName: name, notes: notes);
     }
   }

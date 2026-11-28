@@ -109,7 +109,7 @@ class _BootstrapState extends State<_Bootstrap> {
                         width: 560,
                         child: Text(
                           'Your library was not changed: the upgrade was undone, and a copy from before it is kept '
-                          '(gamebox.before-v6.sqlite). You can reinstall the previous GAMEBOX version to keep '
+                          '(gamebox.before-v<version>.sqlite). You can reinstall the previous GAMEBOX version to keep '
                           'playing, and send the log to the developer.',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: Colors.white70),

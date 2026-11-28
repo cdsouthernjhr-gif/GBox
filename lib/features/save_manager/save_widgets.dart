@@ -90,6 +90,21 @@ Future<void> _restoreDialog(BuildContext context, int gameId) {
                     scale: 1.01,
                     padding: const EdgeInsets.all(10),
                     onSelect: () async {
+                      // Confirm: the current save is replaced (after a safety copy).
+                      final sure = await showDialog<bool>(
+                        context: c,
+                        builder: (d) => AlertDialog(
+                          title: const Text('Restore this backup?'),
+                          content: Text('${b.backupPath.split('/').last} from ${formatDateTime(b.createdAt)} replaces '
+                              'the current save. The current save is copied to a new backup first. Save states may '
+                              'only load in the emulator version that made them.'),
+                          actions: [
+                            TextButton(autofocus: true, onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
+                            TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Restore')),
+                          ],
+                        ),
+                      );
+                      if (sure != true) return;
                       final r = await s.saves.restore(b.id);
                       if (c.mounted) Navigator.pop(c);
                       if (context.mounted) {

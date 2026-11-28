@@ -206,7 +206,14 @@ class AppServices {
     });
     await settings.initialize();
     // User-added emulators follow the settings.
-    void syncCustom() => setCustomEmulators(settings.state.value.customEmulators);
+    void syncCustom() {
+      final list = settings.state.value.customEmulators;
+      setCustomEmulators(list);
+      // Rows for per-game choices (games reference the emulators table).
+      unawaited(db
+          .upsertUserEmulators([for (final e in list) (e.id, e.name, e.consoleIds.toList())])
+          .catchError((Object e) => AppLogger.instance.warn('Registering added emulators failed: $e')));
+    }
     syncCustom();
     settings.state.addListener(syncCustom);
     // So do the systems the user added: registered in the database (games

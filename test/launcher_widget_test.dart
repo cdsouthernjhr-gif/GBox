@@ -164,7 +164,11 @@ void main() {
     await boot(tester);
     await go(tester, LauncherSection.emulators);
     expect(find.text('Emulators'), findsOneWidget);
+    expect(find.text('BUILT INTO GAMEBOX'), findsOneWidget);
+    expect(find.text('FCEUmm'), findsOneWidget, reason: 'built-in cores listed first');
+    await tester.scrollUntilVisible(find.textContaining('Installed 1.17.1'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('Installed 1.17.1'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Not installed'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('Not installed'), findsWidgets);
     await shutdown(tester);
   });
@@ -776,8 +780,9 @@ void main() {
     final e = services.settings.state.value.customEmulators.single;
     expect((e.packageName, e.name, e.method), ('org.example.yaba', 'Yaba Saturn', CustomLaunchMethod.openFile));
     expect(e.consoleIds, {'saturn'});
-    expect(find.text('Added by you'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Installed 2.1'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text('Installed 2.1'), findsOneWidget);
+    expect(find.text('Added by you', skipOffstage: false), findsWidgets);
 
     // The Saturn game now plays with it (no other Saturn emulator installed).
     await go(tester, LauncherSection.home);
@@ -949,6 +954,57 @@ void main() {
     final started = (await tester.runAsync(() => services.launcher.play(game.id)))!;
     expect(started.ok, isTrue, reason: started.reasons.join());
     expect((gateway.launchedSpecs.single['extras'] as Map)['core'], 'fbneo');
+    await shutdown(tester);
+  });
+
+  testWidgets('an emulator chosen for one game is used for it, and only for it, until reset', (tester) async {
+    await boot(
+      tester,
+      configure: (g) => g.installed['com.retroarch'] = '1.20.0',
+      prepare: (root) {
+        gateway.fileProviderBase = '$root/';
+        for (final n in ['Alpha', 'Beta']) {
+          File('$root/GAMEBOX/Games/NES/$n.nes')
+            ..createSync(recursive: true)
+            ..writeAsBytesSync(nesRom());
+        }
+      },
+    );
+    debugPrint('STEP booted');
+    final games = (await tester.runAsync(() => services.db.watchAllGames().first))!.map((g) => g.game).toList();
+    final alpha = games.firstWhere((g) => g.title == 'Alpha'), beta = games.firstWhere((g) => g.title == 'Beta');
+    String? lastPackage() => gateway.launchedSpecs.last['package'] as String?;
+    // Coming back from the emulator: the session ends; skip the rating question.
+    Future<void> back() async {
+      final f = services.launcher.onReturned();
+      await settle(tester);
+      await tester.runAsync(() => f);
+      await settle(tester);
+      if (find.text('Skip').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Skip'));
+        await settle(tester);
+      }
+    }
+
+    // Play with… RetroArch, "always for this game" (not as the console default).
+    debugPrint('STEP play1');
+    final first = (await tester.runAsync(() => services.launcher.play(alpha.id, emulatorId: 'retroarch', rememberForGame: true)))!;
+    expect(first.ok, isTrue, reason: first.reasons.join());
+    debugPrint('STEP played ${first.ok} ${first.reasons}');
+    expect((await tester.runAsync(() => services.db.gameById(alpha.id)))!.preferredEmulatorId, 'retroarch');
+    await back();
+    debugPrint('STEP pref ok');
+
+    await tester.runAsync(() => services.launcher.play(alpha.id));
+    expect(lastPackage(), 'com.retroarch', reason: 'the game keeps its emulator');
+    await back();
+    await tester.runAsync(() => services.launcher.play(beta.id));
+    expect(lastPackage(), 'com.gamebox.console', reason: 'other NES games use the built-in player');
+    await back();
+
+    await tester.runAsync(() => services.db.setPreferredEmulator(alpha.id, null));
+    await tester.runAsync(() => services.launcher.play(alpha.id));
+    expect(lastPackage(), 'com.gamebox.console', reason: 'back to the console default');
     await shutdown(tester);
   });
 }

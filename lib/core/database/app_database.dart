@@ -110,7 +110,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump on every schema change and add a step in [migration].
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -215,6 +215,9 @@ class AppDatabase extends _$AppDatabase {
             await m.create(idxGameFilesUuid);
             await m.create(idxHistoryUuid);
             await m.create(idxHistoryProfile);
+          }
+          if (from < 7) {
+            await m.addColumn(saveBackups, saveBackups.sha256);
           }
   }
 
@@ -719,6 +722,27 @@ class AppDatabase extends _$AppDatabase {
 
   Future<GameMetadataRow?> metadataForGame(int gameId) =>
       (select(gameMetadata)..where((m) => m.gameId.equals(gameId))).getSingleOrNull();
+
+  /// The emulator always used for [gameId] (null: the console default).
+  Future<void> setPreferredEmulator(int gameId, String? emulatorId) =>
+      (update(games)..where((g) => g.id.equals(gameId))).write(GamesCompanion(preferredEmulatorId: Value(emulatorId)));
+
+  /// Registers emulators the user added (games may reference them).
+  Future<void> upsertUserEmulators(List<(String id, String name, List<String> consoleIds)> list) async {
+    if (list.isEmpty) return;
+    await batch((b) {
+      b.insertAllOnConflictUpdate(emulators, [
+        for (final (id, name, consoles) in list)
+          EmulatorsCompanion.insert(
+            id: id,
+            name: name,
+            license: 'Unknown (added by you)',
+            strategy: 'external',
+            consoleIds: consoles.join(','),
+          ),
+      ]);
+    });
+  }
 
   /// Files the game under another console (its files stay where they are).
   Future<void> setGameConsole(int gameId, String consoleId) =>

@@ -22,12 +22,18 @@ Future<void> playGameWith(BuildContext context, GameRow game) async {
   final s = servicesOf(context);
   final choices = await s.launcher.choicesFor(game.consoleId);
   if (!context.mounted) return;
-  final picked = await showDialog<(String, Map<String, String>, bool)>(
+  final picked = await showDialog<(String, Map<String, String>, bool, bool)>(
     context: context,
-    builder: (_) => LaunchChooserDialog(consoleId: game.consoleId, choices: choices),
+    builder: (_) => LaunchChooserDialog(
+      consoleId: game.consoleId,
+      choices: choices,
+      gameTitle: game.title,
+      current: game.preferredEmulatorId,
+    ),
   );
   if (picked == null || !context.mounted) return;
-  final outcome = await s.launcher.play(game.id, emulatorId: picked.$1, options: picked.$2, remember: picked.$3);
+  final outcome = await s.launcher.play(game.id,
+      emulatorId: picked.$1, options: picked.$2, remember: picked.$3, rememberForGame: picked.$4);
   if (!context.mounted) return;
   await _report(context, outcome, game);
 }
@@ -74,9 +80,15 @@ Future<void> _report(BuildContext context, LaunchOutcome o, GameRow game) async 
 }
 
 class LaunchChooserDialog extends StatefulWidget {
-  const LaunchChooserDialog({super.key, required this.consoleId, required this.choices});
+  const LaunchChooserDialog({super.key, required this.consoleId, required this.choices, this.gameTitle, this.current});
   final String consoleId;
   final List<LaunchChoice> choices;
+
+  /// The game being started (offers "always use for this game").
+  final String? gameTitle;
+
+  /// The emulator already chosen for this game, if any.
+  final String? current;
 
   @override
   State<LaunchChooserDialog> createState() => _LaunchChooserDialogState();
@@ -86,11 +98,13 @@ class _LaunchChooserDialogState extends State<LaunchChooserDialog> {
   LaunchChoice? _choice;
   final Map<String, String> _options = {};
   bool _remember = true;
+  late bool _forGame = widget.current != null;
 
   @override
   void initState() {
     super.initState();
-    _select(widget.choices.where((c) => c.installed).firstOrNull);
+    _select(widget.choices.where((c) => c.installed && c.adapter.emulatorId == widget.current).firstOrNull ??
+        widget.choices.where((c) => c.installed).firstOrNull);
   }
 
   void _select(LaunchChoice? c) {
@@ -167,6 +181,18 @@ class _LaunchChooserDialogState extends State<LaunchChooserDialog> {
                 Text('Use as default for $console'),
               ]),
             ),
+            if (widget.gameTitle != null)
+              TvFocusable(
+                scale: 1.0,
+                color: Colors.transparent,
+                padding: const EdgeInsets.all(6),
+                onSelect: () => setState(() => _forGame = !_forGame),
+                child: Row(children: [
+                  Icon(_forGame ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text('Always use for ${widget.gameTitle}', overflow: TextOverflow.ellipsis)),
+                ]),
+              ),
             const SizedBox(height: 6),
             const Text(
               'Experimental: the launch method follows the emulator\'s documented interface but has not yet '
@@ -179,7 +205,9 @@ class _LaunchChooserDialogState extends State<LaunchChooserDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         TextButton(
-          onPressed: c == null ? null : () => Navigator.pop(context, (c.adapter.emulatorId, Map.of(_options), _remember)),
+          onPressed: c == null
+              ? null
+              : () => Navigator.pop(context, (c.adapter.emulatorId, Map.of(_options), _remember, _forGame)),
           child: const Text('Play'),
         ),
       ],

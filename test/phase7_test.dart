@@ -109,6 +109,32 @@ void main() {
       expect(File(safety.backupPath).readAsBytesSync(), [7, 7, 7], reason: 'restore can be undone');
     });
 
+    test('restore checks the backup first: a damaged backup or too little space restores nothing', () async {
+      await saves.scan();
+      await saves.backupGame(gameId);
+      final srm = File('$saveDir/Pixel Quest (USA).srm');
+      srm.writeAsBytesSync([7, 7, 7]);
+      final b = (await db.watchBackupsForGame(gameId).first).firstWhere((b) => b.backupPath.endsWith('.srm'));
+      expect(b.sha256, isNotNull, reason: 'checksum recorded when backing up');
+
+      File(b.backupPath).writeAsBytesSync([1, 2, 3, 5]); // damaged since
+      final damaged = await saves.restore(b.id);
+      expect(damaged.ok, isFalse);
+      expect(damaged.message, contains('damaged'));
+      expect(srm.readAsBytesSync(), [7, 7, 7], reason: 'current save untouched');
+
+      File(b.backupPath).writeAsBytesSync([1, 2, 3, 4]); // intact again
+      gateway.freeBytes = 10;
+      final full = await saves.restore(b.id);
+      expect(full.ok, isFalse);
+      expect(full.message, contains('free space'));
+      expect(srm.readAsBytesSync(), [7, 7, 7]);
+
+      gateway.freeBytes = null;
+      expect((await saves.restore(b.id)).ok, isTrue);
+      expect(srm.readAsBytesSync(), [1, 2, 3, 4]);
+    });
+
     test('restore refuses when the original save is unknown or the backup is gone', () async {
       await saves.scan();
       await saves.backupGame(gameId);

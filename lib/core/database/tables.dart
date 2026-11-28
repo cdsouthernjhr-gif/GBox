@@ -514,6 +514,10 @@ class SaveBackups extends Table {
   IntColumn get sizeBytes => integer().nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
+
+  // ---- schema v7 ----
+  /// SHA-256 of the backup file when it was made (checked before restoring).
+  TextColumn get sha256 => text().nullable()();
 }
 
 // ------------------------------------------------------------ performance --

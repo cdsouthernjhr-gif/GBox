@@ -102,6 +102,7 @@ class LaunchEnvironment {
     this.savesDir,
     this.touchControls = 'auto',
     this.shader = 'default',
+    this.profileId,
   });
 
   /// Package of the installed emulator build being used.
@@ -119,6 +120,9 @@ class LaunchEnvironment {
 
   /// Built-in player display filter (PlayerShader.wire).
   final String shader;
+
+  /// Active GAMEBOX profile (recorded with the built-in player's states).
+  final String? profileId;
 }
 
 /// A user-selectable option, e.g. a RetroArch core.

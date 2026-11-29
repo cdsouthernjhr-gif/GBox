@@ -67,6 +67,7 @@ class EmulatorLauncher(private val activity: Activity) {
         }
 
         if (className == "com.gamebox.console.player.PlayerActivity") {
+            com.gamebox.console.player.PlayerStatus.stopPlayerProcess(activity.applicationContext)
             com.gamebox.console.player.PlayerStatus.launching(
                 activity.applicationContext, intent.getStringExtra("core"), intent.getStringExtra("rom"),
             )

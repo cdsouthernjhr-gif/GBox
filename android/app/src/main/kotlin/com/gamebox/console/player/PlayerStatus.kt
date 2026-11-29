@@ -73,6 +73,24 @@ object PlayerStatus {
         }
     }
 
+    /**
+     * Ends a player process that is still alive (closing, or showing an
+     * error) and waits until it is gone, at most [timeoutMs]. Otherwise
+     * Android may start the next game inside that dying process.
+     */
+    fun stopPlayerProcess(context: Context, timeoutMs: Long = 3000) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return
+        val name = context.packageName + ":player"
+        fun pids() = runCatching {
+            am.runningAppProcesses.orEmpty().filter { it.processName == name }.map { it.pid }
+        }.getOrDefault(emptyList())
+        val running = pids()
+        if (running.isEmpty()) return
+        running.forEach { Process.killProcess(it) }
+        val end = System.currentTimeMillis() + timeoutMs
+        while (pids().isNotEmpty() && System.currentTimeMillis() < end) Thread.sleep(50)
+    }
+
     /** Pending launches older than this without a player process count as failed. */
     private const val LAUNCH_TIMEOUT_MS = 30_000L
 

@@ -29,8 +29,9 @@ class GameRowData {
 /// Every game of a console is under GAMES (a system tile opens it).
 List<GameRowData> buildGameRows({required List<GameWithStatus> all, int recentLimit = 15}) {
   final rows = <GameRowData>[];
-  final played = all.where((g) => g.game.lastPlayedAt != null).toList()
-    ..sort((a, b) => b.game.lastPlayedAt!.compareTo(a.game.lastPlayedAt!));
+  // The active player's own history (each player continues their own games).
+  final played = all.where((g) => g.playerLastPlayed != null).toList()
+    ..sort((a, b) => b.playerLastPlayed!.compareTo(a.playerLastPlayed!));
   if (played.isNotEmpty) rows.add(GameRowData(title: 'Continue playing', games: played.take(recentLimit).toList()));
   final favs = all.where((g) => g.isFavorite).toList()..sort((a, b) => a.game.sortTitle.compareTo(b.game.sortTitle));
   if (favs.isNotEmpty) rows.add(GameRowData(title: 'Favourites', games: favs));
@@ -50,7 +51,7 @@ List<(String, int)> buildSystems({required List<GameWithStatus> all, required Ro
   for (final g in all) {
     final c = g.game.consoleId;
     count[c] = (count[c] ?? 0) + 1;
-    final p = g.game.lastPlayedAt;
+    final p = g.playerLastPlayed;
     if (p != null && (last[c] == null || p.isAfter(last[c]!))) last[c] = p;
   }
   String name(String id) => consoleById(id)?.name ?? id;
@@ -359,8 +360,8 @@ class _Hero extends StatelessWidget {
                       Text(
                         [
                           consoleById(game.consoleId)?.name ?? game.consoleId,
-                          game.lastPlayedAt == null ? 'Not played yet' : 'Played ${formatRelative(game.lastPlayedAt)}',
-                          if (game.playCount > 0) '${game.playCount}× played',
+                          g.playerLastPlayed == null ? 'Not played yet' : 'Played ${formatRelative(g.playerLastPlayed)}',
+                          if (g.playerPlays > 0) '${g.playerPlays}× played',
                           if (game.isMissing) 'FILE MISSING',
                         ].join('  ·  '),
                         maxLines: 1,

@@ -74,7 +74,11 @@ class SettingsState {
     this.activeProfileId,
     this.performancePreset = PerformancePreset.balanced,
     this.cardSize = CardSize.small,
+    this.showFps = false,
   });
+
+  /// Built-in player: show the frame rate in a corner while playing.
+  final bool showFps;
 
   /// Size of the game cards on HOME (Phase 5).
   final CardSize cardSize;
@@ -202,6 +206,7 @@ class SettingsState {
       customConsoles: CustomConsole.decodeList(m[SettingsKeys.customConsoles]),
       activeProfileId: (m[SettingsKeys.activeProfile]?.isEmpty ?? true) ? null : m[SettingsKeys.activeProfile],
       cardSize: CardSize.values.asNameMap()[m[SettingsKeys.cardSize]] ?? CardSize.small,
+      showFps: (m[SettingsKeys.showFps] ?? 'false') == 'true',
       performancePreset:
           PerformancePreset.values.asNameMap()[m[SettingsKeys.performancePreset]] ?? PerformancePreset.balanced,
       playerCores: {
@@ -264,6 +269,7 @@ abstract final class SettingsKeys {
   static const activeProfile = 'profiles.active';
   static const performancePreset = 'performance.preset';
   static const cardSize = 'launcher.card_size';
+  static const showFps = 'player.show_fps';
   static String playerCore(String core, String name) => '$playerCorePrefix$core.$name';
 }
 

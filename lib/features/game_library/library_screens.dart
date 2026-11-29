@@ -71,7 +71,7 @@ class GameCard extends StatelessWidget {
               Text(console?.name ?? g.consoleId,
                   maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: t.bodySmall?.copyWith(color: Colors.white70)),
-              Text('Last played: ${formatRelative(g.lastPlayedAt)}',
+              Text('Last played: ${formatRelative(entry.playerLastPlayed)}',
                   maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: t.bodySmall?.copyWith(color: Colors.white54)),
             ]),

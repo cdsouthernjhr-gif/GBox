@@ -258,6 +258,12 @@ class _SettingsScreenState extends State<SettingsScreen> with WidgetsBindingObse
             label: (v) => v.label,
             onChanged: (v) => s.settings.set(SettingsKeys.performancePreset, v.name),
           ),
+          _Toggle(
+            title: 'Show frame rate (FPS)',
+            subtitle: 'Frames per second drawn by the emulator, in a corner of the game screen',
+            value: st.showFps,
+            onChanged: (v) => s.settings.set(SettingsKeys.showFps, v),
+          ),
           _Row(
             title: 'Settings for each emulator',
             value: 'Display filter, on-screen controls and emulator options for NES, SNES, PS1, N64, PSP…',

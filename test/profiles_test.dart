@@ -18,6 +18,7 @@ void main() {
   var switched = 0;
 
   setUp(() async {
+    switched = 0;
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
     settings = SettingsRepository(db);
@@ -37,6 +38,27 @@ void main() {
 
   Future<Set<String>> favourites() async =>
       {for (final g in await db.watchAllGames().first) if (g.isFavorite) g.game.title};
+
+  test('play count and last played on game cards are the active player\'s', () async {
+    final alpha = await game('Alpha');
+    await db.startPlaySession(alpha, 'gamebox', DateTime(2026, 1, 1));
+    await db.startPlaySession(alpha, 'gamebox', DateTime(2026, 1, 2));
+    var g = (await db.watchAllGames().first).single;
+    expect(g.playerPlays, 2);
+    expect(g.playerLastPlayed, DateTime(2026, 1, 2));
+
+    final ana = await profiles.create('Ana');
+    await profiles.select(ana.id);
+    g = (await db.watchAllGames().first).single;
+    expect(g.playerPlays, 0, reason: "Player 1's sessions are not Ana's");
+    expect(g.playerLastPlayed, isNull);
+    expect(g.game.playCount, 2, reason: 'the library-wide total is kept');
+    await db.startPlaySession(alpha, 'gamebox', DateTime(2026, 2, 1));
+    g = (await db.watchAllGames().first).single;
+    expect(g.playerPlays, 1);
+    expect((await db.watchGame(alpha).first)!.playerPlays, 1);
+    expect((await db.watchLibrary(sort: 'recentlyPlayed').first).single.playerLastPlayed, DateTime(2026, 2, 1));
+  });
 
   test('starts on the default profile', () async {
     expect(profiles.active.value?.id, defaultProfileId);

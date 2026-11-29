@@ -115,6 +115,7 @@ class AppServices {
       ..touchControls = ((core) => settings.state.value.touchFor(core).name)
       ..playerShader = ((core) => settings.state.value.shaderFor(core).wire)
       ..performancePreset = (() => settings.state.value.performancePreset.name)
+      ..showFps = (() => settings.state.value.showFps)
       ..controllerPorts = (() => {
             for (final e in controllerConfig.players.value.entries)
               if (e.value != null && e.value! >= 1 && e.value! <= 4) e.key: e.value! - 1,

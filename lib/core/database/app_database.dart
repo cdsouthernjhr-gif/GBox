@@ -18,9 +18,14 @@ part 'app_database.g.dart';
 
 /// Joined view of a game with its favourite flag, used by library widgets.
 class GameWithStatus {
-  const GameWithStatus(this.game, this.isFavorite);
+  const GameWithStatus(this.game, this.isFavorite, {this.playerPlays = 0, this.playerLastPlayed});
   final GameRow game;
   final bool isFavorite;
+
+  /// Sessions and last start of the active player only (game_history rows
+  /// with their profile). [GameRow.playCount] stays the library-wide total.
+  final int playerPlays;
+  final DateTime? playerLastPlayed;
 }
 
 @DriftDatabase(tables: [
@@ -450,6 +455,25 @@ class AppDatabase extends _$AppDatabase {
         .watchSingle();
   }
 
+  /// Per-player play count and last start, as subqueries of a games query.
+  (Expression<int>, Expression<DateTime>) _playerStatsColumns() {
+    final mine = gameHistory.gameId.equalsExp(games.id) & gameHistory.profileId.equals(activeProfileId);
+    final count = subqueryExpression<int>(selectOnly(gameHistory)
+      ..addColumns([gameHistory.id.count()])
+      ..where(mine));
+    final last = subqueryExpression<DateTime>(selectOnly(gameHistory)
+      ..addColumns([gameHistory.startedAt.max()])
+      ..where(mine));
+    return (count, last);
+  }
+
+  GameWithStatus _withStatus(TypedResult r, (Expression<int>, Expression<DateTime>) stats) => GameWithStatus(
+        r.readTable(games),
+        r.readTableOrNull(favorites) != null,
+        playerPlays: r.read(stats.$1) ?? 0,
+        playerLastPlayed: r.read(stats.$2),
+      );
+
   Stream<List<GameWithStatus>> _watchGames(
     void Function(SimpleSelectStatement<$GamesTable, GameRow>) configure, {
     bool favoritesOnly = false,
@@ -460,10 +484,9 @@ class AppDatabase extends _$AppDatabase {
       leftOuterJoin(favorites, favorites.gameId.equalsExp(games.id) & favorites.profileId.equals(activeProfileId)),
     ]);
     if (favoritesOnly) joined.where(favorites.gameId.isNotNull());
-    return joined.watch().map((rows) => [
-          for (final r in rows)
-            GameWithStatus(r.readTable(games), r.readTableOrNull(favorites) != null),
-        ]);
+    final stats = _playerStatsColumns();
+    joined.addColumns([stats.$1, stats.$2]);
+    return joined.watch().map((rows) => [for (final r in rows) _withStatus(r, stats)]);
   }
 
   Stream<List<GameWithStatus>> watchRecentlyPlayed({int limit = 20}) =>
@@ -507,17 +530,19 @@ class AppDatabase extends _$AppDatabase {
     if (consoleId != null) q2.where(games.consoleId.equals(consoleId));
     if (favoritesOnly) q2.where(favorites.gameId.isNotNull());
     if (missingOnly) q2.where(games.isMissing.equals(true));
+    final stats = _playerStatsColumns();
+    q2.addColumns([stats.$1, stats.$2]);
     q2.orderBy(switch (sort) {
+      // The active player's own history.
       'recentlyPlayed' => [
-          OrderingTerm(expression: games.lastPlayedAt, mode: OrderingMode.desc, nulls: NullsOrder.last),
+          OrderingTerm(expression: stats.$2, mode: OrderingMode.desc, nulls: NullsOrder.last),
           OrderingTerm.asc(games.sortTitle),
         ],
       'recentlyAdded' => [OrderingTerm.desc(games.addedAt), OrderingTerm.asc(games.sortTitle)],
       _ => [OrderingTerm.asc(games.sortTitle)],
     });
     return q2.watch().map((rows) => [
-          for (final r in rows)
-            GameWithStatus(r.readTable(games), r.readTableOrNull(favorites) != null),
+          for (final r in rows) _withStatus(r, stats),
         ]);
   }
 
@@ -618,6 +643,29 @@ class AppDatabase extends _$AppDatabase {
           fetchedAt: DateTime.now(),
         ));
       });
+
+  /// Saves a screenshot of [gameId]; one per [provider] (e.g. the snap and
+  /// the title screen from libretro-thumbnails), replacing the older one.
+  Future<void> setScreenshot(int gameId, String localPath, {required String provider, String? sourceUrl}) =>
+      transaction(() async {
+        await (delete(gameArtworks)
+              ..where((a) => a.gameId.equals(gameId) & a.type.equals('screenshot') & a.provider.equals(provider)))
+            .go();
+        await into(gameArtworks).insert(GameArtworksCompanion.insert(
+          gameId: gameId,
+          type: 'screenshot',
+          localPath: localPath,
+          provider: Value(provider),
+          sourceUrl: Value(sourceUrl),
+          fetchedAt: DateTime.now(),
+        ));
+      });
+
+  Stream<List<GameArtworkRow>> watchScreenshots(int gameId) =>
+      (select(gameArtworks)
+            ..where((a) => a.gameId.equals(gameId) & a.type.equals('screenshot'))
+            ..orderBy([(a) => OrderingTerm.asc(a.provider)]))
+          .watch();
 
   Future<void> removeCover(int gameId) =>
       (delete(gameArtworks)..where((a) => a.gameId.equals(gameId) & a.type.equals('cover'))).go();
@@ -720,9 +768,9 @@ class AppDatabase extends _$AppDatabase {
       leftOuterJoin(favorites, favorites.gameId.equalsExp(games.id) & favorites.profileId.equals(activeProfileId)),
     ])
       ..where(games.id.equals(gameId));
-    return q.watchSingleOrNull().map((r) => r == null
-        ? null
-        : GameWithStatus(r.readTable(games), r.readTableOrNull(favorites) != null));
+    final stats = _playerStatsColumns();
+    q.addColumns([stats.$1, stats.$2]);
+    return q.watchSingleOrNull().map((r) => r == null ? null : _withStatus(r, stats));
   }
 
   /// Removes a game from the library only. Files on storage are untouched.

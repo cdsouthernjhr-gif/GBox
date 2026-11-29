@@ -17,6 +17,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.TextView
+import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
@@ -76,6 +78,11 @@ class PlayerActivity : ComponentActivity() {
         }
     }
     private var closeReceiverRegistered = false
+
+    /** Frame-rate overlay (Settings → Built-in player → Show frame rate). */
+    private var fpsView: TextView? = null
+    private var fpsFrames = 0
+    private var fpsSince = 0L
 
     private val srmFile get() = File(savesDir, "${romFile.nameWithoutExtension}.srm")
     /** Slot 0 is `<game>.state` (as before 0.20), slots 1–9 `<game>.state1`… (RetroArch names). */
@@ -147,6 +154,17 @@ class PlayerActivity : ComponentActivity() {
             touch = pad
             root.addView(pad, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
+        if (intent.getStringExtra(EXTRA_FPS) == "on") {
+            val v = TextView(this).apply {
+                setTextColor(0xFFFFFFFF.toInt())
+                setBackgroundColor(0x99000000.toInt())
+                textSize = 14f
+                setPadding(12, 6, 12, 6)
+                text = "FPS –"
+            }
+            fpsView = v
+            root.addView(v, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END))
+        }
         setContentView(root)
         retroView.isFocusable = true
         retroView.requestFocus()
@@ -156,6 +174,18 @@ class PlayerActivity : ComponentActivity() {
                 if (e is GLRetroView.GLRetroEvents.FrameRendered) {
                     gameRunning = true
                     PlayerStatus.frames++
+                    fpsView?.let { v ->
+                        // Frames the core actually rendered, counted over about one second.
+                        val now = SystemClock.elapsedRealtime()
+                        if (fpsSince == 0L) fpsSince = now
+                        fpsFrames++
+                        val elapsed = now - fpsSince
+                        if (elapsed >= 1000) {
+                            v.text = "FPS ${(fpsFrames * 1000 + elapsed / 2) / elapsed}"
+                            fpsFrames = 0
+                            fpsSince = now
+                        }
+                    }
                     if (PlayerStatus.state == "starting") {
                         PlayerStatus.state = "running"
                         PlayerStatus.persist()
@@ -379,6 +409,9 @@ class PlayerActivity : ComponentActivity() {
 
     private fun resumeFromMenu() {
         menuOpen = false
+        // The pause is not counted in the frame rate.
+        fpsFrames = 0
+        fpsSince = 0L
         if (!isFinishing) {
             retroView.onResume()
             hideSystemBars()
@@ -596,6 +629,7 @@ class PlayerActivity : ComponentActivity() {
         const val EXTRA_PROFILE = "profile"
         const val EXTRA_PORTS = "ports"
         const val EXTRA_PRESET = "preset"
+        const val EXTRA_FPS = "fps"
 
         /**
          * Android key → key code LibretroDroid understands. Face buttons are

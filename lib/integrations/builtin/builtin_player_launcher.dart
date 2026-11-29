@@ -165,6 +165,7 @@ class BuiltInPlayerLauncher extends GameLauncherAdapter {
           'profile': ?env.profileId,
           if (env.controllerPorts.isNotEmpty) 'ports': jsonEncode(env.controllerPorts),
           if (env.preset != 'balanced') 'preset': env.preset,
+          if (env.showFps) 'fps': 'on',
           'layout': builtInTouchLayouts[target.consoleId] ?? 'nes',
         },
       ),

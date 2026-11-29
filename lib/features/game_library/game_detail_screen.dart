@@ -245,8 +245,9 @@ class _BodyState extends State<_Body> {
               const SizedBox(height: 4),
               Text(
                 '${console?.name ?? g.consoleId}${g.regions != null ? ' · ${g.regions}' : ''} · '
-                'Added ${formatDateTime(g.addedAt)} · Played ${g.playCount}× · '
-                'Last played ${formatRelative(g.lastPlayedAt)}',
+                'Added ${formatDateTime(g.addedAt)} · Played ${widget.entry.playerPlays}× · '
+                'Last played ${formatRelative(widget.entry.playerLastPlayed)}'
+                '${g.playCount != widget.entry.playerPlays ? ' · ${g.playCount}× by all players' : ''}',
                 style: t.bodyLarge?.copyWith(color: Colors.white70),
               ),
               if (g.isMissing)
@@ -282,6 +283,24 @@ class _BodyState extends State<_Body> {
                 TvButton(label: 'Remove from library', icon: Icons.playlist_remove_rounded, onPressed: _removeFromLibrary),
                 TvButton(label: 'Delete files…', icon: Icons.delete_forever_rounded, onPressed: _delete),
               ]),
+              StreamBuilder<List<GameArtworkRow>>(
+                stream: s.db.watchScreenshots(g.id),
+                builder: (context, snap) {
+                  final shots = [for (final a in snap.data ?? const <GameArtworkRow>[]) if (File(a.localPath).existsSync()) a];
+                  if (shots.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: Wrap(spacing: 10, runSpacing: 10, children: [
+                      for (final a in shots)
+                        ClipRRect(
+                          key: ValueKey('screenshot-${a.provider}'),
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.file(File(a.localPath), height: 120, fit: BoxFit.cover, cacheHeight: 240),
+                        ),
+                    ]),
+                  );
+                },
+              ),
               if (g.preferredEmulatorId != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),

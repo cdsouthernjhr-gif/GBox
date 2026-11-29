@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gamebox/features/emulator_manager/launch_service.dart' show LaunchOutcome;
 import 'package:gamebox/features/rom_manager/rom_search_service.dart';
 import 'package:gamebox/features/setup/rom_search_screen.dart';
 import 'package:gamebox/core/rom/scan_planner.dart';
@@ -38,6 +39,30 @@ Future<void> settle(WidgetTester tester) async {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
   }
   await tester.pump(const Duration(milliseconds: 100));
+}
+
+/// Awaits [work] while pumping the widget tree. Use it for work that
+/// writes tables HOME watches (play history, artwork): awaiting it inside
+/// runAsync alone deadlocks Drift's stream re-queries in the fake-async zone.
+Future<T> whilePumping<T>(WidgetTester tester, Future<T> work) async {
+  T? out;
+  Object? error;
+  var done = false;
+  work.then<void>((v) {
+    out = v;
+    done = true;
+  }, onError: (Object e) {
+    error = e;
+    done = true;
+  });
+  for (var i = 0; !done && i < 1000; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  if (error != null) throw error!;
+  expect(done, isTrue, reason: 'the work finished');
+  await tester.pump();
+  return out as T;
 }
 
 void main() {
@@ -695,6 +720,11 @@ void main() {
     expect(asked.last, 'Hero Quest (Proto).png');
     final covers = await tester.runAsync(() => services.db.watchCoverPaths().first);
     expect(covers![game.id], isNotNull);
+    // The snap and the title screen of the same name are saved as screenshots.
+    final shots = await tester.runAsync(() => services.db.watchScreenshots(game.id).first);
+    expect({for (final a in shots!) a.provider}, {'libretro-thumbnails snap', 'libretro-thumbnails title'});
+    expect(shots.every((a) => a.sourceUrl!.contains('raw.githubusercontent.com')), isTrue,
+        reason: 'from the server that answered');
     await shutdown(tester);
   });
 
@@ -742,13 +772,13 @@ void main() {
       },
     );
     final game = (await tester.runAsync(() => services.db.watchAllGames().first))!.single.game;
-    final r = await tester.runAsync(() => services.covers.download(game));
+    final r = await whilePumping(tester, services.covers.download(game));
     // "zelda (USA)" etc. are not exact names (case); the list gives "Zelda (USA)".
-    expect(r!.found, isTrue, reason: r.error);
+    expect(r.found, isTrue, reason: r.error);
     expect(r.name, 'Zelda (USA)');
     expect(r.tried.first, 'zelda');
     expect(asked.where((u) => u.contains('api.github.com')), hasLength(2));
-    expect(asked.last, startsWith('https://thumbnails.libretro.com/'));
+    expect(asked.lastWhere((u) => u.contains('Named_Boxarts')), startsWith('https://thumbnails.libretro.com/'));
     await shutdown(tester);
   });
 
@@ -990,24 +1020,27 @@ void main() {
       }
     }
 
+    Future<LaunchOutcome> playGame(int id, {String? emulatorId, bool rememberForGame = false}) => whilePumping(
+        tester, services.launcher.play(id, emulatorId: emulatorId, rememberForGame: rememberForGame));
+
     // Play with… RetroArch, "always for this game" (not as the console default).
     debugPrint('STEP play1');
-    final first = (await tester.runAsync(() => services.launcher.play(alpha.id, emulatorId: 'retroarch', rememberForGame: true)))!;
+    final first = await playGame(alpha.id, emulatorId: 'retroarch', rememberForGame: true);
     expect(first.ok, isTrue, reason: first.reasons.join());
     debugPrint('STEP played ${first.ok} ${first.reasons}');
     expect((await tester.runAsync(() => services.db.gameById(alpha.id)))!.preferredEmulatorId, 'retroarch');
     await back();
     debugPrint('STEP pref ok');
 
-    await tester.runAsync(() => services.launcher.play(alpha.id));
+    await playGame(alpha.id);
     expect(lastPackage(), 'com.retroarch', reason: 'the game keeps its emulator');
     await back();
-    await tester.runAsync(() => services.launcher.play(beta.id));
+    await playGame(beta.id);
     expect(lastPackage(), 'com.gamebox.console', reason: 'other NES games use the built-in player');
     await back();
 
     await tester.runAsync(() => services.db.setPreferredEmulator(alpha.id, null));
-    await tester.runAsync(() => services.launcher.play(alpha.id));
+    await playGame(alpha.id);
     expect(lastPackage(), 'com.gamebox.console', reason: 'back to the console default');
     await shutdown(tester);
   });

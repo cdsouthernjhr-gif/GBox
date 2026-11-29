@@ -83,6 +83,7 @@ class LaunchService {
 
   /// Performance preset of the built-in player (low | balanced | high).
   String Function()? performancePreset;
+  bool Function()? showFps;
 
   final PlatformGateway _gateway;
   final AppDatabase _db;
@@ -291,6 +292,7 @@ class LaunchService {
       profileId: _db.activeProfileId,
       controllerPorts: controllerPorts?.call() ?? const {},
       preset: performancePreset?.call() ?? 'balanced',
+      showFps: showFps?.call() ?? false,
     );
     final name = choice.adapter.emulator.name;
     final plan = choice.adapter.plan(target, env, opts);

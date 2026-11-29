@@ -49,16 +49,20 @@ List<String> coverNameCandidates({required String title, String? fileStem, Strin
 
 /// Where covers come from: the libretro server, then the same collection on
 /// GitHub (used when the server can't be reached).
-List<Uri> coverUrls(String consoleId, String name) {
+List<Uri> coverUrls(String consoleId, String name, {String folder = 'Named_Boxarts'}) {
   final db = retroArchDbNames[consoleId];
   if (db == null) return const [];
   final file = Uri.encodeComponent('${libretroThumbnailName(name)}.png');
   return [
-    Uri.parse('https://thumbnails.libretro.com/${Uri.encodeComponent(db)}/Named_Boxarts/$file'),
+    Uri.parse('https://thumbnails.libretro.com/${Uri.encodeComponent(db)}/$folder/$file'),
     Uri.parse('https://raw.githubusercontent.com/libretro-thumbnails/'
-        '${Uri.encodeComponent(db.replaceAll(' ', '_'))}/master/Named_Boxarts/$file'),
+        '${Uri.encodeComponent(db.replaceAll(' ', '_'))}/master/$folder/$file'),
   ];
 }
+
+/// The other images of libretro-thumbnails, saved as screenshots: in-game
+/// snap and title screen (same file name as the box art).
+const screenshotFolders = {'Named_Snaps': 'libretro-thumbnails snap', 'Named_Titles': 'libretro-thumbnails title'};
 
 /// Result of a GET: the body for 200, null for "not there" (404 etc.).
 /// Throws when the server can't be reached.
@@ -167,6 +171,7 @@ class CoverArtService {
 
     Future<CoverSearch> save(String n, Uint8List png) async {
       final problem = await _save(game, png);
+      if (problem == null) await _screenshots(game, n, firstServer: server);
       return problem == null
           ? CoverSearch(found: true, tried: tried, name: n)
           : CoverSearch(found: false, tried: tried, error: problem);
@@ -228,6 +233,26 @@ class CoverArtService {
     }
   }
 
+  /// Snap and title screen under the cover's [name] (best effort: not every
+  /// game has them, and a failure never affects the cover).
+  Future<void> _screenshots(GameRow game, String name, {required int firstServer}) async {
+    for (final MapEntry(key: folder, value: provider) in screenshotFolders.entries) {
+      final urls = coverUrls(game.consoleId, name, folder: folder);
+      for (var i = firstServer; i < urls.length; i++) {
+        try {
+          final body = await _fetch(urls[i]);
+          if (body == null) break; // not in the collection
+          if (body.length > maxBytes || !_isPng(body)) continue;
+          await _saveImage(game, body, (path) =>
+              _library.importScreenshot(game.id, path, provider: provider, sourceUrl: urls[i].toString()));
+          break;
+        } catch (e) {
+          AppLogger.instance.warn('$folder for ${game.title} from ${urls[i].host} failed: $e');
+        }
+      }
+    }
+  }
+
   Future<String?> _fileStem(int gameId) async {
     final files = await _db.filesForGame(gameId);
     if (files.isEmpty) return null;
@@ -237,13 +262,16 @@ class CoverArtService {
   }
 
   /// Saves [png] as the cover; returns why it failed, or null.
-  Future<String?> _save(GameRow game, Uint8List png) async {
+  Future<String?> _save(GameRow game, Uint8List png) =>
+      _saveImage(game, png, (path) => _library.importCover(game.id, path));
+
+  Future<String?> _saveImage(GameRow game, Uint8List png, Future<bool> Function(String path) import) async {
     File? f;
     try {
       final dir = await _tempDir();
       f = File('${dir.path}/gamebox_cover_${game.id}_${DateTime.now().microsecondsSinceEpoch}.png');
       await f.writeAsBytes(png, flush: true);
-      return await _library.importCover(game.id, f.path) ? null : 'The downloaded image could not be read.';
+      return await import(f.path) ? null : 'The downloaded image could not be read.';
     } catch (e, s) {
       AppLogger.instance.error('Saving downloaded cover failed', e, s);
       return 'The cover was downloaded but could not be saved: $e';

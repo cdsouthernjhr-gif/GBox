@@ -307,6 +307,22 @@ class RomLibraryService {
     }
   }
 
+  /// Saves a screenshot (or title screen) image for [gameId] under [provider].
+  Future<bool> importScreenshot(int gameId, String imageUri, {required String provider, String? sourceUrl}) async {
+    try {
+      final dir = await _artworkDir();
+      final kind = provider.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_');
+      final path = await _gateway.importImage(
+          imageUri, '$dir/shot_${gameId}_${kind}_${DateTime.now().millisecondsSinceEpoch}.jpg');
+      if (path == null) return false;
+      await _db.setScreenshot(gameId, path, provider: provider, sourceUrl: sourceUrl);
+      return true;
+    } catch (e, s) {
+      AppLogger.instance.error('Cover import failed', e, s);
+      return false;
+    }
+  }
+
   /// Header check + hash for files never verified (hash only for small files).
   Future<void> verifyPending() async {
     final pending = await _db.filesPendingVerification();

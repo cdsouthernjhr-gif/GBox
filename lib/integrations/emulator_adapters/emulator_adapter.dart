@@ -105,7 +105,11 @@ class LaunchEnvironment {
     this.profileId,
     this.controllerPorts = const {},
     this.preset = 'balanced',
+    this.showFps = false,
   });
+
+  /// Built-in player: frame-rate overlay.
+  final bool showFps;
 
   /// Package of the installed emulator build being used.
   final String installedPackage;

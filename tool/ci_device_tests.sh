@@ -151,7 +151,8 @@ if [ -f "$RELEASE_APK" ]; then
     echo "FAIL: the built-in player did not render frames in the release build" >&2
     exit 1
   fi
-  [ -n "$(adb shell pidof com.gamebox.console | tr -d '\r')" ] || { echo "FAIL: GAMEBOX process died" >&2; exit 1; }
+  # The player runs in its own process (":player").
+  [ -n "$(adb shell pidof com.gamebox.console:player | tr -d '\r')" ] || { echo "FAIL: the player process died" >&2; exit 1; }
   echo "PASS: release build runs the built-in player (FCEUmm renders frames, no crash)"
   adb shell am force-stop com.gamebox.console
 else

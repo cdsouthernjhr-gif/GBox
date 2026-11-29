@@ -2,9 +2,13 @@ package com.gamebox.console.player
 
 import android.app.AlertDialog
 import android.app.UiModeManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.Process
 import android.util.Log
 import android.view.Gravity
 import android.view.InputDevice
@@ -15,6 +19,7 @@ import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.swordfish.libretrodroid.GLRetroView
 import com.swordfish.libretrodroid.GLRetroViewData
@@ -64,6 +69,14 @@ class PlayerActivity : ComponentActivity() {
      */
     @Volatile private var gameRunning = false
 
+    /** GAMEBOX (another process) asks the player to close. */
+    private val closeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!isFinishing) finish()
+        }
+    }
+    private var closeReceiverRegistered = false
+
     private val srmFile get() = File(savesDir, "${romFile.nameWithoutExtension}.srm")
     /** Slot 0 is `<game>.state` (as before 0.20), slots 1–9 `<game>.state1`… (RetroArch names). */
     private fun stateFile(slot: Int) =
@@ -79,6 +92,10 @@ class PlayerActivity : ComponentActivity() {
         PlayerStatus.init(this)
         PlayerStatus.reset(core, rom)
         PlayerStatus.activity = WeakReference(this)
+        ContextCompat.registerReceiver(
+            this, closeReceiver, IntentFilter(PlayerStatus.ACTION_CLOSE), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        closeReceiverRegistered = true
         // A Java/Kotlin crash in the player is recorded for the report GAMEBOX
         // shows on its next start (native crashes are found in the log).
         val previous = Thread.getDefaultUncaughtExceptionHandler()
@@ -143,6 +160,9 @@ class PlayerActivity : ComponentActivity() {
                         PlayerStatus.state = "running"
                         PlayerStatus.persist()
                         Log.i(TAG, "GAMEBOX-Player: running ${intent.getStringExtra(EXTRA_CORE)}")
+                    } else if (PlayerStatus.frames % 30 == 0L) {
+                        // GAMEBOX reads the state from the file (another process).
+                        PlayerStatus.persist()
                     }
                 }
             }
@@ -516,10 +536,19 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (closeReceiverRegistered) {
+            runCatching { unregisterReceiver(closeReceiver) }
+            closeReceiverRegistered = false
+        }
         super.onDestroy()
         if (PlayerStatus.state != "error") PlayerStatus.state = "closed"
         PlayerStatus.persist()
         if (PlayerStatus.activity?.get() === this) PlayerStatus.activity = null
+        // The player has its own process. Ending it here gives the next game
+        // a fresh process: libretro cores keep global native state that is
+        // not safe to reuse for another game (seen in CI as crashes in
+        // LibretroDroid after several games in one process).
+        if (isFinishing) Process.killProcess(Process.myPid())
     }
 
     override fun onPause() {

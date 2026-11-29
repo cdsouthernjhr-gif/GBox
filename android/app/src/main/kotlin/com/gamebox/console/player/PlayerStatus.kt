@@ -1,5 +1,6 @@
 package com.gamebox.console.player
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.Process
 import org.json.JSONObject
@@ -7,10 +8,12 @@ import java.io.File
 import java.lang.ref.WeakReference
 
 /**
- * Live state of the built-in player, read by GAMEBOX (and the on-device
- * tests) through the "gamebox/emulator" channel. It is also written to a
- * file, so that after a crash (which ends the whole app) the next start of
- * GAMEBOX can tell the player stopped unexpectedly and show why.
+ * State of the built-in player. The player runs in its own process
+ * (":player"), so a native crash of a core ends only that process and every
+ * game starts with fresh native state. The player writes its state to a
+ * file; GAMEBOX (and the on-device tests) read that file through the
+ * "gamebox/emulator" channel, and tell a crash from the process id: a
+ * player that says "starting"/"running" but whose process is gone crashed.
  */
 object PlayerStatus {
     /** idle | starting | running | error | closed | crashed | reported */
@@ -25,6 +28,10 @@ object PlayerStatus {
     @Volatile var rom: String? = null
     var activity: WeakReference<PlayerActivity>? = null
     private var file: File? = null
+
+    /** Broadcast (to this package only) that asks a running player to close. */
+    const val ACTION_CLOSE = "com.gamebox.console.player.CLOSE"
+    private const val CRASH_MESSAGE = "The player stopped unexpectedly (the emulator core crashed)."
 
     fun init(context: Context) {
         if (file == null) file = File(context.filesDir, "player_status.json")
@@ -62,11 +69,46 @@ object PlayerStatus {
                     .put("core", core ?: "")
                     .put("rom", rom ?: "")
                     .put("errorMessage", errorMessage ?: "")
+                    .put("errorKind", errorKind ?: "")
+                    .put("errorCode", errorCode ?: JSONObject.NULL)
                     .put("pid", Process.myPid())
                     .put("time", System.currentTimeMillis())
                     .toString(),
             )
         }
+    }
+
+    /**
+     * The player's state as seen from another process (GAMEBOX). A player
+     * that never closed and whose process is gone is reported as "crashed".
+     */
+    fun read(context: Context): Map<String, Any?> {
+        init(context)
+        val j = runCatching { JSONObject(file!!.readText()) }.getOrNull()
+            ?: return mapOf("state" to "idle", "frames" to 0L)
+        var st = j.optString("state", "idle")
+        var message = j.optString("errorMessage").ifEmpty { null }
+        if ((st == "starting" || st == "running") && !isAlive(context, j.optInt("pid"))) {
+            st = "crashed"
+            message = message ?: CRASH_MESSAGE
+        }
+        return mapOf(
+            "state" to st,
+            "frames" to j.optLong("frames"),
+            "errorCode" to (if (j.isNull("errorCode") || !j.has("errorCode")) null else j.optInt("errorCode")),
+            "errorMessage" to message,
+            "errorKind" to j.optString("errorKind").ifEmpty { null },
+            "core" to j.optString("core").ifEmpty { null },
+            "rom" to j.optString("rom").ifEmpty { null },
+        )
+    }
+
+    /** Whether [pid] is a live process of this app. */
+    private fun isAlive(context: Context, pid: Int): Boolean {
+        if (pid <= 0) return false
+        if (pid == Process.myPid()) return true
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+        return runCatching { am.runningAppProcesses?.any { it.pid == pid } == true }.getOrDefault(false)
     }
 
     /**
@@ -80,7 +122,7 @@ object PlayerStatus {
         val st = j.optString("state")
         val pid = j.optInt("pid")
         val crashedHere = st == "crashed"
-        val diedEarlier = (st == "starting" || st == "running") && pid != Process.myPid()
+        val diedEarlier = (st == "starting" || st == "running") && !isAlive(context, pid)
         if (!crashedHere && !diedEarlier) return null
         j.put("state", "reported")
         runCatching { f.writeText(j.toString()) }
@@ -88,7 +130,7 @@ object PlayerStatus {
             "core" to j.optString("core"),
             "rom" to j.optString("rom"),
             "frames" to j.optLong("frames"),
-            "message" to j.optString("errorMessage"),
+            "message" to j.optString("errorMessage").ifEmpty { CRASH_MESSAGE },
             "log" to logFor(pid),
         )
     }

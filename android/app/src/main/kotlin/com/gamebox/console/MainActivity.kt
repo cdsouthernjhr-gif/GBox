@@ -201,7 +201,9 @@ class MainActivity : FlutterActivity() {
         val emulatorLauncher = EmulatorLauncher(this)
         MethodChannel(messenger, "gamebox/emulator").setMethodCallHandler { call, result ->
             when (call.method) {
-                "playerStatus" -> result.success(com.gamebox.console.player.PlayerStatus.toMap())
+                "playerStatus" -> Background.run(result) {
+                    com.gamebox.console.player.PlayerStatus.read(applicationContext)
+                }
                 "playerCrashReport" -> Background.run(result) {
                     com.gamebox.console.player.PlayerStatus.crashReport(applicationContext)
                 }
@@ -212,7 +214,11 @@ class MainActivity : FlutterActivity() {
                     com.gamebox.console.player.CoreOptions.reset(applicationContext, call.argument<String>("core") ?: ""),
                 )
                 "closePlayer" -> {
-                    com.gamebox.console.player.PlayerStatus.activity?.get()?.finish()
+                    // The player runs in its own process; ask it to close.
+                    sendBroadcast(
+                        android.content.Intent(com.gamebox.console.player.PlayerStatus.ACTION_CLOSE)
+                            .setPackage(packageName),
+                    )
                     result.success(true)
                 }
                 "launch" -> {

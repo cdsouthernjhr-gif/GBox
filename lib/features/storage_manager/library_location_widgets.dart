@@ -171,6 +171,26 @@ class BiosSection extends StatefulWidget {
 class _BiosSectionState extends State<BiosSection> {
   Future<List<BiosStatus>>? _status;
 
+  /// Checksum results per console (file name → match / differs / not checked).
+  final Map<String, Map<String, bool?>> _checks = {};
+  String? _checking;
+
+  Future<void> _verify(BiosStatus b) async {
+    setState(() => _checking = b.info.consoleId);
+    final r = await servicesOf(context).location.verifyBios(b);
+    if (!mounted) return;
+    setState(() {
+      _checks[b.info.consoleId] = r;
+      _checking = null;
+    });
+  }
+
+  String _checkText(bool? ok) => switch (ok) {
+        true => '  — checksum matches the known dump',
+        false => '  — differs from the known dump (a bad or modified dump; some emulators refuse it)',
+        null => '  — not checked',
+      };
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -190,7 +210,10 @@ class _BiosSectionState extends State<BiosSection> {
         trailing: TvButton(
           label: 'Check again',
           icon: Icons.refresh_rounded,
-          onPressed: () => setState(() => _status = s.location.biosStatus()),
+          onPressed: () => setState(() {
+            _status = s.location.biosStatus();
+            _checks.clear();
+          }),
         ),
       ),
       FutureBuilder<List<BiosStatus>>(
@@ -218,9 +241,24 @@ class _BiosSectionState extends State<BiosSection> {
                     Text(b.present.isEmpty ? 'No file yet.' : 'Files: ${b.present.join(', ')}',
                         style: const TextStyle(fontSize: 12, color: Colors.white70)),
                   for (final f in b.info.files)
-                    Text('${b.has(f.name) ? '✓' : '·'} ${f.name}  (${f.region}; ${f.usedBy})',
+                    Text(
+                        '${b.has(f.name) ? '✓' : '·'} ${f.name}  (${f.region}; ${f.usedBy})'
+                        '${_checks[b.info.consoleId]?.containsKey(f.name) ?? false ? _checkText(_checks[b.info.consoleId]![f.name]) : ''}',
                         style: TextStyle(
-                            fontFamily: 'monospace', fontSize: 12, color: b.has(f.name) ? palette.success : Colors.white54)),
+                            fontFamily: 'monospace',
+                            fontSize: 12,
+                            color: _checks[b.info.consoleId]?[f.name] == false
+                                ? palette.warning
+                                : (b.has(f.name) ? palette.success : Colors.white54))),
+                  if (b.info.files.any((f) => f.sha1 != null && b.has(f.name)))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: TvButton(
+                        label: _checking == b.info.consoleId ? 'Checking…' : 'Check files',
+                        icon: Icons.fact_check_rounded,
+                        onPressed: _checking != null ? null : () => _verify(b),
+                      ),
+                    ),
                 ]),
               ),
             ),

@@ -119,11 +119,19 @@ SaveLayout? saveLayoutFor(String emulatorId) {
 
 /// One BIOS file an emulator commonly looks for.
 class BiosFile {
-  const BiosFile(this.name, this.region, {this.usedBy = ''});
+  const BiosFile(this.name, this.region, {this.usedBy = '', this.sha1});
   final String name;
   final String region;
   final String usedBy;
+
+  /// SHA-1 of the known good dump, from libretro's System.dat (only for
+  /// files that have one standard dump). Null: not checked.
+  final String? sha1;
 }
+
+/// Where the BIOS checksums come from (checksums only; no files).
+const biosChecksumSource =
+    'libretro-database dat/System.dat (github.com/libretro/libretro-database), read 2026-11-29';
 
 /// BIOS expectations per console. GAMEBOX never provides BIOS files; dump
 /// them from your own console. File names are the ones commonly documented
@@ -159,13 +167,13 @@ const biosInfo = <BiosInfo>[
     consoleId: 'atarilynx',
     required: true,
     note: 'Handy needs the Lynx boot ROM, a dump of your own.',
-    files: [BiosFile('lynxboot.img', 'any', usedBy: 'Handy')],
+    files: [BiosFile('lynxboot.img', 'any', usedBy: 'Handy', sha1: 'e4ed47fae31693e016b081c6bda48da5b70d7ccb')],
   ),
   BiosInfo(
     consoleId: 'atari7800',
     required: false,
     note: 'Optional: ProSystem plays without it; the BIOS only adds the start-up screen.',
-    files: [BiosFile('7800 BIOS (U).rom', 'USA', usedBy: 'ProSystem')],
+    files: [BiosFile('7800 BIOS (U).rom', 'USA', usedBy: 'ProSystem', sha1: 'd9d134bb6b36907c615a594cc7688f7bfcef5b43')],
   ),
   BiosInfo(
     consoleId: 'neogeo',
@@ -188,10 +196,10 @@ const biosInfo = <BiosInfo>[
     note: 'DuckStation needs a PS1 BIOS (any region; choose this folder in its BIOS settings). '
         'RetroArch cores look for these names in RetroArch\'s System/BIOS folder.',
     files: [
-      BiosFile('scph5500.bin', 'Japan', usedBy: 'RetroArch Beetle PSX'),
-      BiosFile('scph5501.bin', 'USA', usedBy: 'RetroArch Beetle PSX / PCSX ReARMed'),
-      BiosFile('scph5502.bin', 'Europe', usedBy: 'RetroArch Beetle PSX'),
-      BiosFile('scph1001.bin', 'USA', usedBy: 'RetroArch PCSX ReARMed'),
+      BiosFile('scph5500.bin', 'Japan', usedBy: 'RetroArch Beetle PSX', sha1: 'b05def971d8ec59f346f2d9ac21fb742e3eb6917'),
+      BiosFile('scph5501.bin', 'USA', usedBy: 'RetroArch Beetle PSX / PCSX ReARMed', sha1: '0555c6fae8906f3f09baf5988f00e55f88e9f30b'),
+      BiosFile('scph5502.bin', 'Europe', usedBy: 'RetroArch Beetle PSX', sha1: 'f6bc2d1f5eb6593de7d089c425ac681d6fffd3f0'),
+      BiosFile('scph1001.bin', 'USA', usedBy: 'RetroArch PCSX ReARMed', sha1: '10155d8d6e6e832d6ea66db9bc098321fb5e8ebf'),
     ],
   ),
   BiosInfo(
@@ -206,9 +214,9 @@ const biosInfo = <BiosInfo>[
     required: true,
     note: 'RetroArch Saturn cores look for these names in RetroArch\'s System/BIOS folder.',
     files: [
-      BiosFile('sega_101.bin', 'Japan', usedBy: 'RetroArch Beetle Saturn'),
-      BiosFile('mpr-17933.bin', 'USA/Europe', usedBy: 'RetroArch Beetle Saturn'),
-      BiosFile('saturn_bios.bin', 'any', usedBy: 'RetroArch Yabause'),
+      BiosFile('sega_101.bin', 'Japan', usedBy: 'RetroArch Beetle Saturn', sha1: 'df94c5b4d47eb3cc404d88b33a8fda237eaf4720'),
+      BiosFile('mpr-17933.bin', 'USA/Europe', usedBy: 'RetroArch Beetle Saturn', sha1: 'faa8ea183a6d7bbe5d4e03bb1332519800d3fbc3'),
+      BiosFile('saturn_bios.bin', 'any', usedBy: 'RetroArch Yabause', sha1: '2b8cb4f87580683eb4d760e4ed210813d667f0a2'),
     ],
   ),
   BiosInfo(
@@ -217,7 +225,7 @@ const biosInfo = <BiosInfo>[
     note: 'Flycast and Redream run many games without a BIOS. Some games need it. In RetroArch the files go '
         'in System/BIOS/dc/.',
     files: [
-      BiosFile('dc_boot.bin', 'any', usedBy: 'Flycast / Redream'),
+      BiosFile('dc_boot.bin', 'any', usedBy: 'Flycast / Redream', sha1: '8951d1bb219ab2ff8583033d2119c899cc81f18c'),
       BiosFile('dc_flash.bin', 'any', usedBy: 'Flycast'),
     ],
   ),
@@ -226,8 +234,8 @@ const biosInfo = <BiosInfo>[
     required: false,
     note: 'melonDS has a built-in replacement; real BIOS/firmware improves compatibility. DraStic needs none.',
     files: [
-      BiosFile('bios7.bin', 'any', usedBy: 'melonDS'),
-      BiosFile('bios9.bin', 'any', usedBy: 'melonDS'),
+      BiosFile('bios7.bin', 'any', usedBy: 'melonDS', sha1: '24f67bdea115a2c847c8813a262502ee1607b7df'),
+      BiosFile('bios9.bin', 'any', usedBy: 'melonDS', sha1: 'bfaac75f101c135e32e2aaf541de6b1be4c8c62d'),
       BiosFile('firmware.bin', 'any', usedBy: 'melonDS'),
     ],
   ),
@@ -235,7 +243,7 @@ const biosInfo = <BiosInfo>[
     consoleId: 'gba',
     required: false,
     note: 'Optional. mGBA runs games without it.',
-    files: [BiosFile('gba_bios.bin', 'any', usedBy: 'RetroArch mGBA / gpSP')],
+    files: [BiosFile('gba_bios.bin', 'any', usedBy: 'RetroArch mGBA / gpSP', sha1: '300c20df6731a33952ded8c436f7f186d25d3492')],
   ),
   BiosInfo(
     consoleId: 'gamecube',
@@ -277,6 +285,9 @@ class BiosStatus {
   final List<String> present;
 
   bool has(String name) => present.any((p) => p.toLowerCase() == name.toLowerCase());
+
+  /// File name as found for [name] (case-insensitive), or null.
+  String? found(String name) => present.where((p) => p.toLowerCase() == name.toLowerCase()).firstOrNull;
 
   /// At least one usable file is present.
   bool get ready => info.anyDump ? present.isNotEmpty : info.files.any((f) => has(f.name));

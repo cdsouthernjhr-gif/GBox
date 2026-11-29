@@ -350,6 +350,30 @@ class LibraryLocationService {
     }
   }
 
+  /// Compares the present BIOS files of [status] that have a known checksum
+  /// with it: true = the known dump, false = a different file, null = not
+  /// checked (no known checksum, a picked SAF folder, or unreadable).
+  Future<Map<String, bool?>> verifyBios(BiosStatus status) async {
+    final out = <String, bool?>{};
+    final base = treeUri == null ? await localBase() : null;
+    for (final f in status.info.files) {
+      final name = status.found(f.name);
+      if (name == null) continue;
+      if (f.sha1 == null || base == null) {
+        out[f.name] = null;
+        continue;
+      }
+      try {
+        final h = await _gateway.hashFile('$base/${status.info.dir}/$name');
+        out[f.name] = (h['sha1'] as String?)?.toLowerCase() == f.sha1;
+      } catch (e) {
+        AppLogger.instance.warn('Checking ${status.info.dir}/$name failed: $e');
+        out[f.name] = null;
+      }
+    }
+    return out;
+  }
+
   /// Which BIOS files are present in each `GAMEBOX/BIOS/<CONSOLE>` folder.
   Future<List<BiosStatus>> biosStatus() async {
     final out = <BiosStatus>[];

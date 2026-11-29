@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart' as crypto;
 import 'dart:async';
 import 'dart:io';
 
@@ -295,14 +296,14 @@ class FakeGateway implements PlatformGateway {
   @override
   Future<Map<String, dynamic>> hashFile(String uri) async {
     final b = _bytesOf(uri);
-    // Deterministic stand-in for SHA-1 (FNV-1a 64-bit); equality is all the
-    // tests need.
-    var h = 0xcbf29ce484222325;
-    for (final x in b) {
-      h = ((h ^ x) * 0x100000001b3) & 0x7fffffffffffffff;
-    }
-    return {'sha1': h.toRadixString(16).padLeft(40, '0'), 'crc32': '00000000', 'size': b.length};
+    return {
+      'sha1': crypto.sha1.convert(b).toString(),
+      'sha256': crypto.sha256.convert(b).toString(),
+      'crc32': '00000000',
+      'size': b.length,
+    };
   }
+
 
   @override
   Future<Uint8List> readBytes(String uri, {int offset = 0, required int length}) async {

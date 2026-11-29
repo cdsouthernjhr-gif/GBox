@@ -230,9 +230,10 @@ class RomFiles(private val context: Context) {
         false
     }
 
-    /** Streams the whole file once to compute SHA-1, CRC32 and size. */
+    /** Streams the whole file once to compute SHA-1, SHA-256, CRC32 and size. */
     fun hash(uri: String): Map<String, Any?> {
         val sha1 = MessageDigest.getInstance("SHA-1")
+        val sha256 = MessageDigest.getInstance("SHA-256")
         val crc = CRC32()
         var size = 0L
         open(uri).use { input ->
@@ -241,12 +242,14 @@ class RomFiles(private val context: Context) {
                 val n = input.read(buf)
                 if (n <= 0) break
                 sha1.update(buf, 0, n)
+                sha256.update(buf, 0, n)
                 crc.update(buf, 0, n)
                 size += n
             }
         }
         return mapOf(
             "sha1" to sha1.digest().joinToString("") { "%02x".format(it) },
+            "sha256" to sha256.digest().joinToString("") { "%02x".format(it) },
             "crc32" to "%08x".format(crc.value),
             "size" to size,
         )

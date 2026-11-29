@@ -17,20 +17,20 @@ void main() {
 
   setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
-  for (final from in [1, 2, 3, 4, 5, 6, 7, 8]) {
-    test('upgrade v$from → v9 produces exactly the v9 schema', () async {
+  for (final from in [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    test('upgrade v$from → v10 produces exactly the v10 schema', () async {
       final connection = await verifier.startAt(from);
       final db = AppDatabase(connection);
-      await verifier.migrateAndValidate(db, 9);
+      await verifier.migrateAndValidate(db, 10);
       await db.close();
     });
   }
 
-  // Every published schema (0.1.0 … 0.22.0) upgraded with data in it: the
+  // Every published schema (0.1.0 … 0.23.0) upgraded with data in it: the
   // library, a favourite and play history survive, and the result passes
   // SQLite's own integrity and foreign-key checks.
-  for (final from in [1, 2, 3, 4, 5, 6, 7, 8]) {
-    test('upgrade v$from → v9 keeps a library with favourites and history', () async {
+  for (final from in [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    test('upgrade v$from → v10 keeps a library with favourites and history', () async {
       final schema = await verifier.schemaAt(from);
       final raw = schema.rawDatabase;
       raw.execute("INSERT INTO consoles (id, name, manufacturer, category, folder_name, extensions, min_tier, "
@@ -133,9 +133,9 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     final schema = await verifier.schemaAt(5);
     await seedV5(schema.newConnection());
-    final copy = '${dir.path}/${AppDatabase.preUpgradeBackupName(9)}';
+    final copy = '${dir.path}/${AppDatabase.preUpgradeBackupName(10)}';
     final db = AppDatabase(schema.newConnection(), preUpgradeBackup: (from, to) async {
-      expect((from, to), (5, 9));
+      expect((from, to), (5, 10));
       return copy;
     });
     await db.select(db.games).get(); // opens and migrates

@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart' as crypto;
 import 'dart:convert';
 import 'dart:io';
 
@@ -275,6 +276,26 @@ void main() {
       expect(games.map((g) => g.consoleId), ['gba']);
       final ps1 = (await location.biosStatus()).firstWhere((b) => b.info.consoleId == 'ps1');
       expect(ps1.has('scph5501.bin'), isTrue);
+    });
+
+    test('BIOS check: the known dump matches, a different file is reported, others are not checked', () async {
+      await grantAccess();
+      await location.ensureStructure();
+      final good = Uint8List.fromList(List.generate(1024, (i) => i % 251));
+      put('${public()}/GAMEBOX/BIOS/PS1/scph5501.bin', Uint8List(512 * 1024));
+      put('${public()}/GAMEBOX/BIOS/PS1/mine.bin', good);
+      // The real table: an all-zero file is not the known scph5501.bin.
+      final ps1 = (await location.biosStatus()).firstWhere((b) => b.info.consoleId == 'ps1');
+      expect(await location.verifyBios(ps1), {'scph5501.bin': false});
+      // A file whose known checksum is that of [good].
+      final custom = BiosStatus(
+        BiosInfo(consoleId: 'ps1', required: false, note: '', files: [
+          BiosFile('mine.bin', 'any', sha1: crypto.sha1.convert(good).toString()),
+          const BiosFile('scph5501.bin', 'any'),
+        ]),
+        ps1.present,
+      );
+      expect(await location.verifyBios(custom), {'mine.bin': true, 'scph5501.bin': null});
     });
 
     test('ROM search finds games anywhere, identifies them and sorts them into ROMs/', () async {

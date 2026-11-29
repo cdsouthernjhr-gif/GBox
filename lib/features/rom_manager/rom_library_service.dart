@@ -354,6 +354,7 @@ class RomLibraryService {
     await _db.updateFileVerification(
       file.id,
       sha1: h?['sha1'] as String?,
+      sha256: h?['sha256'] as String?,
       crc32: h?['crc32'] as String?,
       size: (h?['size'] as num?)?.toInt(),
       headerStatus: header.status.name,

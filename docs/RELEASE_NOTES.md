@@ -1,5 +1,20 @@
 # Release notes
 
+## 0.24.0+29 — leftovers of phases 2–5 (pre-release)
+
+* **Frame rate:** SETTINGS → Built-in player → *Show frame rate* shows the frames the emulator draws per second in a corner of the game. Off by default.
+* **Each player's own play counts:** game cards, *Continue playing* and the game page show how often and when **the current player** played. The game page also shows the total for all players.
+* **Screenshots and title screens:** *Download cover* now also saves the game's in-game screenshot and title screen from the same libretro collection, when it has them. They appear on the game page.
+* **BIOS check:** SETTINGS → Storage → BIOS → *Check files* compares your BIOS dumps with the known good dumps listed by libretro, for 13 files including PS1, Saturn, Lynx, Atari 7800, GBA, DS and Dreamcast.
+  * Only checksums are compared. GAMEBOX still provides no BIOS files.
+  * Files that differ from console to console are not checked: DS firmware, Dreamcast flash and arcade sets.
+* **SHA-256:** *Verify file* now also stores and shows each game file's SHA-256.
+
+**Database:** version 10 (one new column). A copy of your library is kept before the upgrade (`gamebox.before-v10.sqlite`). To go back to 0.23.0, restore that copy after installing it (INSTALLATION_GUIDE → Rollback).
+
+**Still PENDING:** real-device tests. See TESTING_GUIDE.md → 1.0 device checklist.
+
+
 ## 0.23.0+28 — GAMEBOX 1.0 Phase 6: crash-safe built-in player, wider CI testing (pre-release)
 
 **Built-in player:**

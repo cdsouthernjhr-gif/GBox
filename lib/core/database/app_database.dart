@@ -117,7 +117,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Bump on every schema change and add a step in [migration].
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -235,6 +235,10 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(userAchievements);
             await m.create(idxUserAchievement);
             await m.createTable(customAchievements);
+          }
+          if (from < 10) {
+            // Filled by the next verification of each file; nothing to compute now.
+            await m.addColumn(gameFiles, gameFiles.sha256);
           }
   }
 
@@ -605,6 +609,7 @@ class AppDatabase extends _$AppDatabase {
   Future<void> updateFileVerification(
     int fileId, {
     String? sha1,
+    String? sha256,
     String? crc32,
     int? size,
     String? headerStatus,
@@ -612,6 +617,7 @@ class AppDatabase extends _$AppDatabase {
   }) =>
       (update(gameFiles)..where((f) => f.id.equals(fileId))).write(GameFilesCompanion(
         sha1: sha1 == null ? const Value.absent() : Value(sha1),
+        sha256: sha256 == null ? const Value.absent() : Value(sha256),
         crc32: crc32 == null ? const Value.absent() : Value(crc32),
         sizeBytes: size == null ? const Value.absent() : Value(size),
         headerStatus: headerStatus == null ? const Value.absent() : Value(headerStatus),

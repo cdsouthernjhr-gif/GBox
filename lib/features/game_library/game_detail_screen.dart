@@ -92,6 +92,7 @@ class _BodyState extends State<_Body> {
           final r = await s.library.verifyFile(f);
           lines.add('${f.displayPath.split('/').last}: ${r.header.detail}'
               '${r.file.sha1 != null ? '\nSHA-1 ${r.file.sha1}  CRC32 ${r.file.crc32}' : ''}'
+              '${r.file.sha256 != null ? '\nSHA-256 ${r.file.sha256}' : ''}'
               '${r.hashError != null ? '\nHash failed: ${r.hashError}' : ''}'
               '${r.duplicates.isNotEmpty ? '\nDuplicate of: ${r.duplicates.map((d) => d.displayPath).join(', ')}' : ''}');
         }

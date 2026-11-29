@@ -1,6 +1,6 @@
 # Database schema
 
-Engine: SQLite via Drift (`lib/core/database/tables.dart`, `app_database.dart`). File: `gamebox.sqlite` in the app **documents** directory. **Schema version: 6.** `PRAGMA foreign_keys = ON` is set on every open.
+Engine: SQLite via Drift (`lib/core/database/tables.dart`, `app_database.dart`). File: `gamebox.sqlite` in the app **documents** directory. **Schema version: 10** (see the migration list in DATABASE_AUDIT.md and `app_database.dart`). `PRAGMA foreign_keys = ON` is set on every open.
 
 ROM binaries are never stored. `game_files` holds a URI/path, size and hashes only. A test checks that no BLOB columns exist.
 

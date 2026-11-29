@@ -8,9 +8,9 @@
 | Atari 2600 / 7800 / Lynx (Stella, ProSystem, Handy) | Done | Unit tests; CI packaging checks |
 | Missing-BIOS warning before launch (neogeo.zip, lynxboot.img) with *Play anyway* | Done | Widget test |
 | Console availability (Built-in / Needs an emulator app / Not playable yet) | Done | Rendered in widget tests |
-| SHA-256 for ROM files | **Not done**: SHA-1/CRC32 stay for duplicates; saves use SHA-256 since 0.20.0 | — |
-| BIOS hash verification | **Not done**: published hashes (e.g. lynxboot.img MD5) are known; the BIOS screen doesn't check them yet | — |
-| Metadata adapters (screenshots, title screens, refresh) | **Not done** | — |
+| SHA-256 for ROM files | **Done in 0.24.0** (schema v10): stored with SHA-1/CRC32 when a file is verified; duplicates still use SHA-1 | `rom_library_service_test` |
+| BIOS hash verification | **Done in 0.24.0**: SETTINGS → Storage → BIOS → *Check files* compares SHA-1 with libretro's System.dat for 13 files that have one standard dump. Files that differ per console (NDS firmware, Dreamcast flash, arcade ZIP sets) and SAF folders are not checked | `library_location_test` |
+| Metadata adapters (screenshots, title screens, refresh) | **Done in 0.24.0**: *Download cover* also saves the libretro-thumbnails snap and title screen; running it again refreshes them. ScreenScraper is still not integrated | widget test *Download cover* |
 | Upgrade test from the real 0.17.0 APK on the CI emulator | **Not done**: CI device tests use debug builds signed with the debug key, which can't update a release-signed install | — |
 
 Known issue found and fixed: the on-device test still expected 16 consoles, so CI failed on 0.19.0 until the test compared with the catalogue (no app change).
@@ -40,7 +40,7 @@ Known issue found and fixed: the on-device test still expected 16 consoles, so C
 | Local multiplayer: player slots → built-in player ports (`ports` extra) | Done | Unit test of the launch extras; **not run with real controllers** |
 | Split screen | Not applicable: no bundled core offers it | — |
 | Netplay | Not available (LibretroDroid has no netplay API), as approved (D7) | — |
-| Per-player play statistics on game cards (play count, last played) | **Not done**: still library-wide; history rows carry the player | — |
+| Per-player play statistics on game cards (play count, last played) | **Done in 0.24.0**: cards, HOME rows and game details use the active player's history; game details also show the total of all players | `profiles_test` |
 
 ## Phase 5 (0.22.0)
 
@@ -51,4 +51,4 @@ Known issue found and fixed: the on-device test still expected 16 consoles, so C
 | Navigation sound | Existing (click on focus when Sounds is on) | — |
 | Background music | **Not done**: no licensed music to ship | — |
 | Local achievements (10 milestones from the player's own stats; goals; schema v9) | Done | Unit tests (unlock once, per player, goals); widget test (screen, add goal); migration tests v1–v8 → v9 |
-| FPS / rendering resolution display | **Not done**: LibretroDroid reports frames, not FPS per se; to do with the performance monitor | — |
+| FPS / rendering resolution display | **FPS done in 0.24.0** (Settings → Built-in player → Show frame rate: frames drawn per second, counted from LibretroDroid's per-frame event). Rendering resolution is not shown (not exposed by LibretroDroid) | PENDING on device |

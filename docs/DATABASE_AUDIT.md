@@ -35,6 +35,11 @@ Game search uses `LIKE` on title/sortTitle. There is no index on `sort_title` an
 | 2 → 3 | controller_profiles.calibration_json |
 | 3 → 4 | download_queue.file_path, console_id, catalog_json, sha256, imported_game_id |
 | 4 → 5 | save_states.folder_uri, relative_path, last_modified |
+| 5 → 6 | profiles; favourites keyed by profile; game_history.profile_id; uuid columns (0.18.0) |
+| 6 → 7 | save_backups.sha256 (0.20.0) |
+| 7 → 8 | controller_profiles.profile_id (0.21.0/0.22.0) |
+| 8 → 9 | user_achievements, custom_achievements (0.22.0) |
+| 9 → 10 | game_files.sha256 (0.24.0) |
 
 All are additive (`ALTER TABLE … ADD COLUMN`). None rewrites or deletes data.
 

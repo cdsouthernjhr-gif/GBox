@@ -7335,6 +7335,15 @@ class $GameFilesTable extends GameFiles
     requiredDuringInsert: false,
     clientDefault: newUuid,
   );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7355,6 +7364,7 @@ class $GameFilesTable extends GameFiles
     headerStatus,
     headerDetail,
     uuid,
+    sha256,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7499,6 +7509,12 @@ class $GameFilesTable extends GameFiles
         uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
       );
     }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    }
     return context;
   }
 
@@ -7580,6 +7596,10 @@ class $GameFilesTable extends GameFiles
         DriftSqlType.string,
         data['${effectivePrefix}uuid'],
       ),
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      ),
     );
   }
 
@@ -7615,6 +7635,9 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
   final String? headerStatus;
   final String? headerDetail;
   final String? uuid;
+
+  /// SHA-256 of the whole file (next to SHA-1/CRC32), filled when verified.
+  final String? sha256;
   const GameFileRow({
     required this.id,
     required this.gameId,
@@ -7634,6 +7657,7 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
     this.headerStatus,
     this.headerDetail,
     this.uuid,
+    this.sha256,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7678,6 +7702,9 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
     if (!nullToAbsent || uuid != null) {
       map['uuid'] = Variable<String>(uuid);
     }
+    if (!nullToAbsent || sha256 != null) {
+      map['sha256'] = Variable<String>(sha256);
+    }
     return map;
   }
 
@@ -7719,6 +7746,9 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
           ? const Value.absent()
           : Value(headerDetail),
       uuid: uuid == null && nullToAbsent ? const Value.absent() : Value(uuid),
+      sha256: sha256 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sha256),
     );
   }
 
@@ -7746,6 +7776,7 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
       headerStatus: serializer.fromJson<String?>(json['headerStatus']),
       headerDetail: serializer.fromJson<String?>(json['headerDetail']),
       uuid: serializer.fromJson<String?>(json['uuid']),
+      sha256: serializer.fromJson<String?>(json['sha256']),
     );
   }
   @override
@@ -7770,6 +7801,7 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
       'headerStatus': serializer.toJson<String?>(headerStatus),
       'headerDetail': serializer.toJson<String?>(headerDetail),
       'uuid': serializer.toJson<String?>(uuid),
+      'sha256': serializer.toJson<String?>(sha256),
     };
   }
 
@@ -7792,6 +7824,7 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
     Value<String?> headerStatus = const Value.absent(),
     Value<String?> headerDetail = const Value.absent(),
     Value<String?> uuid = const Value.absent(),
+    Value<String?> sha256 = const Value.absent(),
   }) => GameFileRow(
     id: id ?? this.id,
     gameId: gameId ?? this.gameId,
@@ -7815,6 +7848,7 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
     headerStatus: headerStatus.present ? headerStatus.value : this.headerStatus,
     headerDetail: headerDetail.present ? headerDetail.value : this.headerDetail,
     uuid: uuid.present ? uuid.value : this.uuid,
+    sha256: sha256.present ? sha256.value : this.sha256,
   );
   GameFileRow copyWithCompanion(GameFilesCompanion data) {
     return GameFileRow(
@@ -7852,6 +7886,7 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
           ? data.headerDetail.value
           : this.headerDetail,
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
     );
   }
 
@@ -7875,7 +7910,8 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
           ..write('discNumber: $discNumber, ')
           ..write('headerStatus: $headerStatus, ')
           ..write('headerDetail: $headerDetail, ')
-          ..write('uuid: $uuid')
+          ..write('uuid: $uuid, ')
+          ..write('sha256: $sha256')
           ..write(')'))
         .toString();
   }
@@ -7900,6 +7936,7 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
     headerStatus,
     headerDetail,
     uuid,
+    sha256,
   );
   @override
   bool operator ==(Object other) =>
@@ -7922,7 +7959,8 @@ class GameFileRow extends DataClass implements Insertable<GameFileRow> {
           other.discNumber == this.discNumber &&
           other.headerStatus == this.headerStatus &&
           other.headerDetail == this.headerDetail &&
-          other.uuid == this.uuid);
+          other.uuid == this.uuid &&
+          other.sha256 == this.sha256);
 }
 
 class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
@@ -7944,6 +7982,7 @@ class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
   final Value<String?> headerStatus;
   final Value<String?> headerDetail;
   final Value<String?> uuid;
+  final Value<String?> sha256;
   const GameFilesCompanion({
     this.id = const Value.absent(),
     this.gameId = const Value.absent(),
@@ -7963,6 +8002,7 @@ class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
     this.headerStatus = const Value.absent(),
     this.headerDetail = const Value.absent(),
     this.uuid = const Value.absent(),
+    this.sha256 = const Value.absent(),
   });
   GameFilesCompanion.insert({
     this.id = const Value.absent(),
@@ -7983,6 +8023,7 @@ class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
     this.headerStatus = const Value.absent(),
     this.headerDetail = const Value.absent(),
     this.uuid = const Value.absent(),
+    this.sha256 = const Value.absent(),
   }) : gameId = Value(gameId),
        uri = Value(uri),
        displayPath = Value(displayPath),
@@ -8006,6 +8047,7 @@ class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
     Expression<String>? headerStatus,
     Expression<String>? headerDetail,
     Expression<String>? uuid,
+    Expression<String>? sha256,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -8026,6 +8068,7 @@ class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
       if (headerStatus != null) 'header_status': headerStatus,
       if (headerDetail != null) 'header_detail': headerDetail,
       if (uuid != null) 'uuid': uuid,
+      if (sha256 != null) 'sha256': sha256,
     });
   }
 
@@ -8048,6 +8091,7 @@ class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
     Value<String?>? headerStatus,
     Value<String?>? headerDetail,
     Value<String?>? uuid,
+    Value<String?>? sha256,
   }) {
     return GameFilesCompanion(
       id: id ?? this.id,
@@ -8068,6 +8112,7 @@ class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
       headerStatus: headerStatus ?? this.headerStatus,
       headerDetail: headerDetail ?? this.headerDetail,
       uuid: uuid ?? this.uuid,
+      sha256: sha256 ?? this.sha256,
     );
   }
 
@@ -8128,6 +8173,9 @@ class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
     if (uuid.present) {
       map['uuid'] = Variable<String>(uuid.value);
     }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
     return map;
   }
 
@@ -8151,7 +8199,8 @@ class GameFilesCompanion extends UpdateCompanion<GameFileRow> {
           ..write('discNumber: $discNumber, ')
           ..write('headerStatus: $headerStatus, ')
           ..write('headerDetail: $headerDetail, ')
-          ..write('uuid: $uuid')
+          ..write('uuid: $uuid, ')
+          ..write('sha256: $sha256')
           ..write(')'))
         .toString();
   }
@@ -25044,6 +25093,7 @@ typedef $$GameFilesTableCreateCompanionBuilder = GameFilesCompanion Function({
   Value<String?> headerStatus,
   Value<String?> headerDetail,
   Value<String?> uuid,
+  Value<String?> sha256,
 });
 typedef $$GameFilesTableUpdateCompanionBuilder = GameFilesCompanion Function({
   Value<int> id,
@@ -25064,6 +25114,7 @@ typedef $$GameFilesTableUpdateCompanionBuilder = GameFilesCompanion Function({
   Value<String?> headerStatus,
   Value<String?> headerDetail,
   Value<String?> uuid,
+  Value<String?> sha256,
 });
 
 final class $$GameFilesTableReferences
@@ -25192,6 +25243,11 @@ class $$GameFilesTableFilterComposer
 
   ColumnFilters<String> get uuid => $composableBuilder(
     column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -25331,6 +25387,11 @@ class $$GameFilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$GamesTableOrderingComposer get gameId {
     final $$GamesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -25449,6 +25510,9 @@ class $$GameFilesTableAnnotationComposer
   GeneratedColumn<String> get uuid =>
       $composableBuilder(column: $table.uuid, builder: (column) => column);
 
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
   $$GamesTableAnnotationComposer get gameId {
     final $$GamesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -25542,6 +25606,7 @@ class $$GameFilesTableTableManager
                 Value<String?> headerStatus = const Value.absent(),
                 Value<String?> headerDetail = const Value.absent(),
                 Value<String?> uuid = const Value.absent(),
+                Value<String?> sha256 = const Value.absent(),
               }) => GameFilesCompanion(
                 id: id,
                 gameId: gameId,
@@ -25561,6 +25626,7 @@ class $$GameFilesTableTableManager
                 headerStatus: headerStatus,
                 headerDetail: headerDetail,
                 uuid: uuid,
+                sha256: sha256,
               ),
           createCompanionCallback:
               ({
@@ -25582,6 +25648,7 @@ class $$GameFilesTableTableManager
                 Value<String?> headerStatus = const Value.absent(),
                 Value<String?> headerDetail = const Value.absent(),
                 Value<String?> uuid = const Value.absent(),
+                Value<String?> sha256 = const Value.absent(),
               }) => GameFilesCompanion.insert(
                 id: id,
                 gameId: gameId,
@@ -25601,6 +25668,7 @@ class $$GameFilesTableTableManager
                 headerStatus: headerStatus,
                 headerDetail: headerDetail,
                 uuid: uuid,
+                sha256: sha256,
               ),
           withReferenceMapper: (p0) => p0
               .map(

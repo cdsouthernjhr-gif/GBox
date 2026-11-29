@@ -246,6 +246,10 @@ class GameFiles extends Table {
 
   // ---- schema v6 ----
   TextColumn get uuid => text().nullable().clientDefault(newUuid)();
+
+  // ---- schema v10 ----
+  /// SHA-256 of the whole file (next to SHA-1/CRC32), filled when verified.
+  TextColumn get sha256 => text().nullable()();
 }
 
 @DataClassName('GameMetadataRow')

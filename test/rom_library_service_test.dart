@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart' as crypto;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -149,6 +150,7 @@ void main() {
     final files = await db.select(db.gameFiles).get();
     final result = await library.verifyFile(files.first);
     expect(result.duplicates, hasLength(1));
+    expect(result.file.sha256, crypto.sha256.convert(nesRom()).toString(), reason: 'SHA-256 is kept with SHA-1');
   });
 
   test('manual import: detected by extension, otherwise user chooses console', () async {

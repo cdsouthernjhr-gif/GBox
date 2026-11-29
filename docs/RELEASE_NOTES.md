@@ -1,5 +1,24 @@
 # Release notes
 
+## 0.23.0+28 — GAMEBOX 1.0 Phase 6: crash-safe built-in player, wider CI testing (pre-release)
+
+**Built-in player:**
+* Every game now runs in its own Android process.
+* If an emulator core crashes, only the game closes. GAMEBOX stays open and shows what happened.
+* Switching between games of different consoles no longer leaves an emulator's state behind. In CI this caused crashes after several games.
+* Starting a game takes slightly longer than before.
+
+**Testing (Android emulators in CI, not real devices):**
+* **Required to pass:** NES, SNES, Game Boy and Mega Drive / Master System must start and render frames on Android 7.0 and 14.
+* **Reported only:** Atari 2600, Atari 7800 and Nintendo DS are also tested and reported.
+* The tests use empty test images, not games.
+* **Database upgrades:** every earlier database version is tested with data in it.
+
+**Not changed:** the database (still version 9), your games, saves and settings.
+
+**Still PENDING:** tests on real phones, TV boxes and controllers. See TESTING_GUIDE.md → 1.0 device checklist.
+
+
 ## 0.22.0+27 — GAMEBOX 1.0 Phase 5: performance presets, themes, achievements (pre-release)
 
 **Performance presets** (SETTINGS → Built-in player → *Performance*):

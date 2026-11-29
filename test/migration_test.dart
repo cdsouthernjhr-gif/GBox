@@ -26,6 +26,39 @@ void main() {
     });
   }
 
+  // Every published schema (0.1.0 … 0.22.0) upgraded with data in it: the
+  // library, a favourite and play history survive, and the result passes
+  // SQLite's own integrity and foreign-key checks.
+  for (final from in [1, 2, 3, 4, 5, 6, 7, 8]) {
+    test('upgrade v$from → v9 keeps a library with favourites and history', () async {
+      final schema = await verifier.schemaAt(from);
+      final raw = schema.rawDatabase;
+      raw.execute("INSERT INTO consoles (id, name, manufacturer, category, folder_name, extensions, min_tier, "
+          "recommended_tier) VALUES ('nes','NES','Nintendo','retro','NES','nes','entry','entry')");
+      raw.execute("INSERT INTO games (title, sort_title, console_id, added_at) VALUES ('Alpha', 'alpha', 'nes', 0)");
+      raw.execute("INSERT INTO game_files (game_id, uri, display_path, extension) VALUES (1, '/x/a.nes', 'a.nes', 'nes')");
+      if (from >= 6) {
+        raw.execute("INSERT INTO profiles (id, name, is_default, created_at) VALUES ('p-1', 'Player 1', 1, 0)");
+        raw.execute("INSERT INTO favorites (profile_id, game_id, added_at) "
+            "SELECT id, 1, 0 FROM profiles LIMIT 1");
+        raw.execute('INSERT INTO game_history (game_id, profile_id, started_at) SELECT 1, id, 10 FROM profiles LIMIT 1');
+      } else {
+        raw.execute('INSERT INTO favorites (game_id, added_at) VALUES (1, 0)');
+        raw.execute('INSERT INTO game_history (game_id, started_at) VALUES (1, 10)');
+      }
+
+      final db = AppDatabase(schema.newConnection());
+      expect((await db.select(db.games).get()).single.title, 'Alpha');
+      expect((await db.select(db.gameFiles).get()).single.uri, '/x/a.nes');
+      expect(await db.select(db.favorites).get(), hasLength(1));
+      expect(await db.select(db.gameHistory).get(), hasLength(1));
+      final integrity = await db.customSelect('PRAGMA integrity_check').getSingle();
+      expect(integrity.data.values.single, 'ok');
+      expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
+      await db.close();
+    });
+  }
+
   test('upgrade v1 → v6 keeps existing library data', () async {
     final schema = await verifier.schemaAt(1);
     final old = v1.DatabaseAtV1(schema.newConnection());

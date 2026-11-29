@@ -130,6 +130,8 @@ The brief leaves these open, or asks for something the audit found impossible or
 
 ## Phase 6: compatibility, regression, 1.0 release
 
+**Status:** automated part done for 0.23.0; the real-hardware pass (item 3) is PENDING. See [PHASE6_REPORT.md](PHASE6_REPORT.md).
+
 1. Full regression suite, migration tests from every published schema, and backup/restore tests.
 2. CI device runs on API 24 and 34. Where freely licensed test images exist, run them for more cores (the brief's "never mark complete because a screen exists").
 3. **Device test pass on real hardware** by you: one ARM64 phone, one ARM32 or ARM64 TV box, one controller. Results go into TESTING_GUIDE.md. Without it, 1.0 is published as a pre-release.

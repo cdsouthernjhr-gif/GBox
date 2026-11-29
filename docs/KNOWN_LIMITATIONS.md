@@ -103,8 +103,9 @@
 ## Built-in player (0.12.0)
 
 * Bundled cores: NES, SNES, Game Boy/Color/Advance, Mega Drive/Master System, PS1, N64, NDS, PSP (PSP on ARM only). Saturn, Dreamcast, PS2, GameCube/Wii still need an emulator app.
-* N64, NDS and PSP have not run in CI (no freely licensed test images); only packaging is checked. N64/PSP are demanding on low-end TV boxes; the NDS touch screen needs a touch display.
-* Verified on Android emulators only (a synthetic NES image renders frames). Real games, speed on low-end TV boxes, controllers and touch controls are untested.
+* CI core matrix (0.23.0, Android emulators only, synthetic images with format headers and zeros, no game code): FCEUmm, Snes9x, Gambatte and Genesis Plus GX (Mega Drive and Master System) render frames on API 24 and 34 and are required to pass. Stella, ProSystem and DeSmuME also rendered frames in the latest runs but not in every earlier run, so they are reported only. mGBA and PCSX ReARMed reject the empty images with an error message, so they are not tested by this. Mupen64Plus-Next crashes on the empty N64 image (GAMEBOX keeps running and reports it); whether it runs real games is untested. PPSSPP and FBNeo are not in the matrix (no x86_64 PPSSPP build; arcade sets can't be synthesised).
+* Real games, speed on low-end TV boxes, controllers and touch controls are untested. N64/PSP are demanding on low-end TV boxes; the NDS touch screen needs a touch display.
+* Since 0.23.0 the player runs in its own Android process (`com.gamebox.console:player`). A crash of an emulator core ends only that process; GAMEBOX stays open and shows a report. Starting a game takes a little longer (a new process per game).
 * One save-state slot per game; no fast-forward, rewind or cheats yet. Display filters (0.14.0) are LibretroDroid's built-in shaders; their look on real TVs is untested. Single player (port 1) for the remote/touch; each physical controller uses its own port.
 * Emulator options come from the running core; GAMEBOX can only show them while a game runs (Settings lists the changed ones). Some options only apply after *Restart game*; an option that breaks a game can be reset in Settings.
 * Covers (0.14.0) are matched by name: files not named like No-Intro/Redump ("Title (Region)") may need the name typed. Covers exist only for consoles in libretro-thumbnails.

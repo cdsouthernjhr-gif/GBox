@@ -132,12 +132,15 @@ void main() {
   });
 
   // Every bundled core GAMEBOX can feed a synthetic image to, one after the
-  // other in the same app process (as a user switching games does). The
+  // other (as a user switching games does; each game gets its own player
+  // process). The
   // images contain format headers only (zeros otherwise: no game code, no
   // logos). Results are printed as CORE_MATRIX lines; the cores in
   // [mustRun] fail the test when they don't start and render frames.
-  testWidgets('built-in player: core matrix (synthetic images, one process)', (tester) async {
-    const mustRun = {'fceumm'};
+  testWidgets('built-in player: core matrix (synthetic images, one game after another)', (tester) async {
+    // Cores that rendered frames on both CI emulators (API 24 and 34) once
+    // each game ran in its own process. The others are reported only.
+    const mustRun = {'fceumm', 'snes9x', 'gambatte', 'genesis_plus_gx'};
     Uint8List zeros(int n) => Uint8List(n);
     Uint8List snes() {
       final b = zeros(0x20000);

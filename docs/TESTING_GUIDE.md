@@ -101,3 +101,46 @@ These are **Android emulators on x86_64, not TV boxes**. They prove the APK inst
 21. 0.12.0: play an NES, SNES, GBA and PS1 game (e.g. a homebrew or your own Crash Bandicoot dump) from Game Home with OK. Check: picture and sound, gamepad buttons by position, TV remote D-pad/OK/Menu, BACK opens the menu, Save state → Quit → play again → Load state, a battery save survives quitting, on-screen controls on a phone (and hidden when a pad is used), rotating the phone doesn't restart the game.
 20. 0.10.0 (phone and TV box): open GAMEBOX → Set up GAMEBOX. Step 1: *Allow access* opens Android's "All files access"; turn it on and go back: step 1 turns green and `Internal storage/ROMs/nes`, `…/psx` and `GAMEBOX/BIOS/…` exist (file manager). Step 2: put a homebrew `.nes` in `Download/`, *Find ROMs on this device*: it's listed as NES (file header); Copy: it appears in `ROMs/nes` and GAMES. Press Play with RetroArch (core installed): the game starts. Open RetroArch: a "GAMEBOX - Nintendo Entertainment System" playlist lists it (else set Settings → Directory → Playlists to `GAMEBOX/Playlists`). On a box without the "All files access" screen, check the adb command works. With games from 0.9.0 in the app folder, *Move N games to ROMs* moves them and they keep their play history.
 19. Phase 7: register RetroArch's saves folder, play a game until it saves, then Back up saves. Play on so the save changes, then Restore the backup and check the old progress is back. Run the benchmarks on a 2 GB box and check nothing stutters or crashes. Check temperatures appear on the performance screen. Back up the library, change something, Restore library, restart, and check the change is gone.
+
+## 1.0 device checklist
+
+Results go in the table at the end of this section. Every row stays **PENDING** until it has been done on that device. Use only games you own or homebrew with a free licence. Devices to cover:
+* one ARM64 phone;
+* one ARM32 or ARM64 TV box;
+* one Bluetooth or USB controller.
+
+1. **Install and update.**
+   * Install 0.22.0, add a few games, mark a favourite, then play one game.
+   * Install 0.23.0 over it. Favourites, history, saves and settings must still be there.
+   * `GAMEBOX/Backups` (or the app folder) must contain `gamebox.before-v*.sqlite` only for schema upgrades. 0.23.0 has none.
+2. **HOME and navigation.**
+   * TV box: set GAMEBOX as HOME, then press HOME and BACK, and use D-pad navigation on every menu.
+   * Phone: bottom navigation in portrait, and the side menu on a tablet or in landscape.
+3. **Built-in player, per console you own games for** (NES, SNES, GB/GBC, GBA, Mega Drive, Master System, Atari 2600/7800, PS1, N64, NDS, PSP on ARM, Neo Geo/Arcade). For each, record:
+   * picture and sound;
+   * speed (smooth / slow);
+   * save slot → quit → load slot;
+   * a battery save survives quitting.
+4. **Crash isolation.** Play several different consoles one after another without restarting GAMEBOX. If a core crashes, GAMEBOX must stay open and show the crash report on return.
+5. **Controllers.**
+   * Buttons work by position.
+   * Two controllers are assigned to players 1 and 2 in a two-player game.
+   * Controller profiles are kept per player.
+6. **Performance presets.** Low, Balanced and High on an N64 or PSP game: Low must be visibly lighter on a slow box.
+7. **Storage.** A ROM folder on USB or SD is found, scanned and played. Backups are written to it and restored from it.
+8. **External emulators** (if installed): RetroArch, DuckStation, PPSSPP. A game starts in the app and GAMEBOX returns afterwards.
+9. **Profiles and achievements.**
+   * Each player sees only their own favourites, history and saves.
+   * Achievements unlock after the first game.
+
+| Item | ARM64 phone | TV box | Controller | Notes |
+|---|---|---|---|---|
+| 1 Install/update | PENDING | PENDING | — | |
+| 2 HOME/navigation | PENDING | PENDING | PENDING | |
+| 3 Built-in player | PENDING | PENDING | PENDING | |
+| 4 Crash isolation | PENDING | PENDING | — | |
+| 5 Controllers | — | PENDING | PENDING | |
+| 6 Presets | PENDING | PENDING | — | |
+| 7 Storage | PENDING | PENDING | — | |
+| 8 External emulators | PENDING | PENDING | — | |
+| 9 Profiles/achievements | PENDING | PENDING | — | |

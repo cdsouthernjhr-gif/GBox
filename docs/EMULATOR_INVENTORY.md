@@ -69,6 +69,26 @@ None. GAMEBOX links to the Play Store and official sites only (`core/constants/e
 | MAME 2003-Plus | Arcade (MAME 0.78-era sets) | arm64-v8a, armeabi-v7a, x86_64 present | MAME non-commercial | Alternative or extra arcade core. ROM sets must match 0.78 |
 | Stella / ProSystem / Handy / others | Atari 2600 / 7800 / Lynx | Not checked yet | Varies (Stella GPL-2.0) | To be checked in Phase 2 before promising Atari |
 
+## CI core matrix (0.23.0)
+
+`integration_test/device_test.dart` starts each core with a synthetic image (format header + zeros, no game code) on the API 24 and API 34 x86_64 emulators, one game after another. Results of the latest run (commit `50d07d2`):
+
+| Core | Image | API 24 | API 34 | Required in CI |
+|---|---|---|---|---|
+| FCEUmm | NES | frames | frames | yes |
+| Snes9x | SNES | frames | frames | yes |
+| Gambatte | GB | frames | frames | yes |
+| Genesis Plus GX | Mega Drive, Master System | frames | frames | yes |
+| Stella | Atari 2600 | did not start in 20 s | frames | no (varied between runs) |
+| ProSystem | Atari 7800 | frames | frames | no (varied before the process fix) |
+| DeSmuME | NDS | frames | frames | no (varied before the process fix) |
+| mGBA | GBA | rejects the empty image | same | no |
+| PCSX ReARMed | PS1 | rejects the empty image | same | no |
+| Mupen64Plus-Next GLES3 | N64 | did not start / crashed | crashed | no |
+| PPSSPP, FBNeo | — | not in the matrix | — | no |
+
+"Frames" means more than 60 frames rendered from an image that contains no game; it proves the core loads and runs on that Android version, not that real games play correctly. Rejecting or crashing on an empty image says nothing about real games. Hardware results stay PENDING.
+
 Any new core must go through the same steps:
 * SHA-256 pinning;
 * an alignment check;

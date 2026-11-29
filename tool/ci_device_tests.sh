@@ -60,7 +60,7 @@ if [ "$STATUS" != 0 ]; then
   echo "Integration tests failed (exit $STATUS)" >&2
   # Native crashes end the process: show why (tombstone lines, libretro).
   CRASH_LOG=$(adb logcat -d -v threadtime | tr -d '\r' || true)
-  grep -E "F DEBUG|Fatal signal|FATAL EXCEPTION|AndroidRuntime|libretro|GameboxPlayer|GAMEBOX-Player|backtrace|#0[0-9] pc|Abort message" <<< "$CRASH_LOG" | tail -120 || true
+  grep -E "Fatal signal|FATAL EXCEPTION|Abort message|signal [0-9]+ \(|Cause:|#0[0-9] pc|#1[0-9] pc|libretro|GameboxPlayer|GAMEBOX-Player|E AndroidRuntime" <<< "$CRASH_LOG" | grep -v "libart.so\|framework.jar" | tail -80 || true
   exit "$STATUS"
 fi
 

@@ -57,6 +57,13 @@ class PlayerActivity : ComponentActivity() {
     private lateinit var savesDir: File
     private var menuOpen = false
 
+    /**
+     * True once the core has rendered a frame (the game is loaded). Before
+     * that, or after a load error, the core must not be asked for SRAM or
+     * states: doing so crashes natively (seen in CI when a game failed to load).
+     */
+    @Volatile private var gameRunning = false
+
     private val srmFile get() = File(savesDir, "${romFile.nameWithoutExtension}.srm")
     /** Slot 0 is `<game>.state` (as before 0.20), slots 1–9 `<game>.state1`… (RetroArch names). */
     private fun stateFile(slot: Int) =
@@ -130,6 +137,7 @@ class PlayerActivity : ComponentActivity() {
         lifecycleScope.launch {
             retroView.getGLRetroEvents().collect { e ->
                 if (e is GLRetroView.GLRetroEvents.FrameRendered) {
+                    gameRunning = true
                     PlayerStatus.frames++
                     if (PlayerStatus.state == "starting") {
                         PlayerStatus.state = "running"
@@ -141,6 +149,7 @@ class PlayerActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             retroView.getGLRetroErrors().collect { code ->
+                gameRunning = false
                 PlayerStatus.errorCode = code
                 // GAMEBOX offers other emulators when the game itself could not be opened.
                 if (code == GLRetroView.ERROR_LOAD_GAME) PlayerStatus.errorKind = "load_game"
@@ -409,6 +418,10 @@ class PlayerActivity : ComponentActivity() {
 
     /** Slot list (0–9) to save into or load from; loading lists only used slots. */
     private fun chooseSlot(save: Boolean, onDone: () -> Unit) {
+        if (!gameRunning) {
+            toast("The game has not started yet")
+            return onDone()
+        }
         val slots = (0..9).filter { save || stateFile(it).isFile }
         if (slots.isEmpty()) {
             toast("No saved state yet")
@@ -495,7 +508,7 @@ class PlayerActivity : ComponentActivity() {
      * (onPause) or with the menu open.
      */
     private fun saveSram() {
-        if (!::retroView.isInitialized || !::savesDir.isInitialized) return
+        if (!::retroView.isInitialized || !::savesDir.isInitialized || !gameRunning) return
         runCatching {
             val bytes = retroView.serializeSRAM(false)
             if (bytes.isNotEmpty()) srmFile.writeBytes(bytes)

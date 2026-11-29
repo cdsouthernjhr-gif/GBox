@@ -187,27 +187,39 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 52, color: Colors.white38),
-            const SizedBox(height: 12),
-            Text(title, style: t.titleLarge, textAlign: TextAlign.center),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              style: t.bodyMedium?.copyWith(color: Colors.white60),
-              textAlign: TextAlign.center,
-            ),
-            if (action != null) ...[const SizedBox(height: 16), action!],
-          ],
+    // Scrolls when the space is short (phones, small windows) instead of
+    // overflowing.
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: box.maxHeight.isFinite ? box.maxHeight : 0, minWidth: box.maxWidth),
+          child: Center(child: _content(t)),
         ),
       ),
     );
   }
+
+  Widget _content(TextTheme t) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 460),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 52, color: Colors.white38),
+          const SizedBox(height: 12),
+          Text(title, style: t.titleLarge, textAlign: TextAlign.center),
+          const SizedBox(height: 6),
+          Text(
+            message,
+            style: t.bodyMedium?.copyWith(color: Colors.white60),
+            textAlign: TextAlign.center,
+          ),
+          if (action != null) ...[const SizedBox(height: 16), action!],
+        ],
+      ),
+    ),
+  );
 }
 
 /// Focusable pill button.

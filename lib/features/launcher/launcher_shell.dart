@@ -264,18 +264,11 @@ class LauncherShellState extends State<LauncherShell> {
                 decoration: palette.decoration,
                 child: SafeArea(bottom: false, child: content),
               ),
-              bottomNavigationBar: NavigationBar(
+              bottomNavigationBar: _BottomNav(
                 key: const ValueKey('bottom-nav'),
-                backgroundColor: palette.surface,
-                indicatorColor: palette.accent.withValues(alpha: 0.4),
-                height: 64,
-                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                selectedIndex: _section.index,
-                onDestinationSelected: (i) => _openSection(LauncherSection.values[i]),
-                destinations: [
-                  for (final s in LauncherSection.values)
-                    NavigationDestination(icon: Icon(s.icon), label: s.shortLabel, tooltip: s.label),
-                ],
+                nodes: _navNodes,
+                selected: _section,
+                onSelect: _openSection,
               ),
             );
           }
@@ -306,6 +299,83 @@ class LauncherShellState extends State<LauncherShell> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Phone navigation bar. Its buttons use the side menu's focus nodes, so
+/// a controller or remote reaches it the same way: BACK in the content
+/// focuses the current section's button, D-pad left/right moves along the
+/// bar, up goes back into the content.
+class _BottomNav extends StatelessWidget {
+  const _BottomNav({super.key, required this.nodes, required this.selected, required this.onSelect});
+  final List<FocusNode> nodes;
+  final LauncherSection selected;
+  final void Function(LauncherSection) onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = GameboxPalette.of(context);
+    return Material(
+      color: palette.surface,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: FocusTraversalGroup(
+            child: Row(children: [
+              for (final s in LauncherSection.values)
+                Expanded(child: _BottomNavItem(node: nodes[s.index], section: s, selected: s == selected, onSelect: onSelect)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavItem extends StatefulWidget {
+  const _BottomNavItem({required this.node, required this.section, required this.selected, required this.onSelect});
+  final FocusNode node;
+  final LauncherSection section;
+  final bool selected;
+  final void Function(LauncherSection) onSelect;
+
+  @override
+  State<_BottomNavItem> createState() => _BottomNavItemState();
+}
+
+class _BottomNavItemState extends State<_BottomNavItem> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = GameboxPalette.of(context);
+    final s = widget.section;
+    return Tooltip(
+      message: s.label,
+      child: InkWell(
+        focusNode: widget.node,
+        onFocusChange: (f) => setState(() => _focused = f),
+        onTap: () => widget.onSelect(s),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            decoration: BoxDecoration(
+              color: widget.selected ? palette.accent.withValues(alpha: 0.4) : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _focused ? palette.focus : Colors.transparent, width: 2),
+            ),
+            child: Icon(s.icon, size: 22),
+          ),
+          const SizedBox(height: 2),
+          Text(s.shortLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, fontWeight: widget.selected ? FontWeight.w700 : FontWeight.w500)),
+        ]),
       ),
     );
   }

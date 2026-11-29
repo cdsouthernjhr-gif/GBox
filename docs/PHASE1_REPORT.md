@@ -22,4 +22,4 @@ Scope from [UPGRADE_PLAN.md](UPGRADE_PLAN.md) Phase 1. Tests: `flutter analyze` 
 ## Known issues / PENDING
 
 * None of the Phase 1 changes have run on a physical phone or TV box.
-* Bottom navigation is touch-first. On a phone with a gamepad, D-pad focus reaches the bottom bar through normal traversal; this is not tuned yet.
+* Bottom navigation: since 0.25.0 its buttons share the side menu's focus. With a controller, BACK focuses the current section's button, left/right moves along the bar and OK opens it (widget-tested; PENDING on a phone with a real pad).

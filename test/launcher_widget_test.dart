@@ -930,6 +930,32 @@ void main() {
     await shutdown(tester);
   });
 
+  testWidgets('phone with a controller: BACK focuses the bottom bar, D-pad moves along it, OK opens', (tester) async {
+    await boot(tester, physicalSize: const Size(1080, 2340), pixelRatio: 3);
+    await settle(tester);
+    String? focusedLabel() {
+      final ctx = FocusManager.instance.primaryFocus?.context;
+      if (ctx == null) return null;
+      final bar = find.byKey(const ValueKey('bottom-nav')).evaluate().single;
+      var inBar = false;
+      ctx.visitAncestorElements((e) => !(inBar = identical(e, bar)));
+      if (!inBar) return null;
+      return (ctx.findAncestorWidgetOfExactType<Tooltip>())?.message;
+    }
+
+    final message = const JSONMethodCodec().encodeMethodCall(const MethodCall('popRoute'));
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage('flutter/navigation', message, (_) {});
+    await settle(tester);
+    expect(focusedLabel(), LauncherSection.home.label, reason: 'BACK in the content focuses the current section');
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expect(focusedLabel(), LauncherSection.games.label);
+    await press(tester, LogicalKeyboardKey.select);
+    await settle(tester);
+    expect(find.byKey(const ValueKey('game-home')), findsNothing, reason: 'GAMES opened');
+    expect(tester.takeException(), isNull);
+    await shutdown(tester);
+  });
+
   testWidgets('phone held upright: bottom navigation; every section lays out without overflow', (tester) async {
     // 1080x2340 at 3x = 360x780 logical, a common phone.
     await boot(

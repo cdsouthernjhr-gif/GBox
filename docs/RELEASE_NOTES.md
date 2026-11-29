@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.25.0+30 — controller on phones (pre-release)
+
+* **Bottom bar with a controller or remote:**
+  * on a phone held upright, BACK now moves the focus to the bottom bar (the current section);
+  * left/right moves along the bar, and OK opens a section.
+  * Before, BACK did nothing visible on phones.
+* **Empty screens scroll** instead of being cut off on small screens. Example: GAMES with no games on a phone.
+
+**Not changed:** the database (still version 10), your games, saves and settings. Going back to 0.24.0 needs no restore.
+
+**Still PENDING:** real-device tests, including a phone with a real controller. See TESTING_GUIDE.md → 1.0 device checklist.
+
+
 ## 0.24.0+29 — leftovers of phases 2–5 (pre-release)
 
 * **Frame rate:** SETTINGS → Built-in player → *Show frame rate* shows the frames the emulator draws per second in a corner of the game. Off by default.

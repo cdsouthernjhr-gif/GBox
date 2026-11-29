@@ -66,6 +66,11 @@ class EmulatorLauncher(private val activity: Activity) {
             intent.clipData = clip
         }
 
+        if (className == "com.gamebox.console.player.PlayerActivity") {
+            com.gamebox.console.player.PlayerStatus.launching(
+                activity.applicationContext, intent.getStringExtra("core"), intent.getStringExtra("rom"),
+            )
+        }
         return try {
             activity.startActivity(intent)
             mapOf("ok" to true)

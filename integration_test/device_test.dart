@@ -185,7 +185,9 @@ void main() {
           if (!outcome.ok) {
             st = {'state': 'not started', 'reason': outcome.reasons.join(' ')};
           } else {
-            for (var i = 0; i < 40; i++) {
+            // 3D cores start slowly on the CI emulators (software rendering).
+            final polls = const {'mupen64plus_next_gles3', 'desmume', 'pcsx_rearmed'}.contains(core) ? 90 : 40;
+            for (var i = 0; i < polls; i++) {
               await Future<void>.delayed(const Duration(milliseconds: 500));
               st = await gateway.playerStatus();
               if (st['state'] == 'error' || st['state'] == 'crashed' || ((st['frames'] as num?) ?? 0) > 60) break;

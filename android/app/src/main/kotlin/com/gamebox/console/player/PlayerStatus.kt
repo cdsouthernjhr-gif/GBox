@@ -58,6 +58,30 @@ object PlayerStatus {
         "rom" to rom,
     )
 
+    /**
+     * Called by GAMEBOX just before it starts the player, so that a read
+     * before the new player process has written its own state never sees
+     * the previous game's state. Pid 0 means "not started yet".
+     */
+    fun launching(context: Context, core: String?, rom: String?) {
+        init(context)
+        runCatching {
+            file!!.writeText(
+                JSONObject().put("state", "starting").put("frames", 0).put("core", core ?: "")
+                    .put("rom", rom ?: "").put("pid", 0).put("time", System.currentTimeMillis()).toString(),
+            )
+        }
+    }
+
+    /** Pending launches older than this without a player process count as failed. */
+    private const val LAUNCH_TIMEOUT_MS = 30_000L
+
+    private fun gone(context: Context, j: JSONObject): Boolean {
+        val pid = j.optInt("pid")
+        if (pid <= 0) return System.currentTimeMillis() - j.optLong("time") > LAUNCH_TIMEOUT_MS
+        return !isAlive(context, pid)
+    }
+
     /** Writes the state with this process id. Never throws. */
     fun persist() {
         val f = file ?: return
@@ -88,7 +112,7 @@ object PlayerStatus {
             ?: return mapOf("state" to "idle", "frames" to 0L)
         var st = j.optString("state", "idle")
         var message = j.optString("errorMessage").ifEmpty { null }
-        if ((st == "starting" || st == "running") && !isAlive(context, j.optInt("pid"))) {
+        if ((st == "starting" || st == "running") && gone(context, j)) {
             st = "crashed"
             message = message ?: CRASH_MESSAGE
         }
@@ -122,7 +146,7 @@ object PlayerStatus {
         val st = j.optString("state")
         val pid = j.optInt("pid")
         val crashedHere = st == "crashed"
-        val diedEarlier = (st == "starting" || st == "running") && !isAlive(context, pid)
+        val diedEarlier = (st == "starting" || st == "running") && gone(context, j)
         if (!crashedHere && !diedEarlier) return null
         j.put("state", "reported")
         runCatching { f.writeText(j.toString()) }

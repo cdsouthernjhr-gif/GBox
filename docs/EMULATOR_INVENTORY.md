@@ -87,6 +87,8 @@ None. GAMEBOX links to the Play Store and official sites only (`core/constants/e
 | Mupen64Plus-Next GLES3 | N64 | did not start / crashed | crashed | no |
 | PPSSPP, FBNeo | — | not in the matrix | — | no |
 
+**Real device (owner report, 2026-11-30, Samsung Galaxy S21+ 5G, Android 15, 0.25.0):** FCEUmm (NES) and PCSX ReARMed (PS1) run games with picture and sound. Other cores are not yet reported on a device.
+
 "Frames" means more than 60 frames rendered from an image that contains no game; it proves the core loads and runs on that Android version, not that real games play correctly. Rejecting or crashing on an empty image says nothing about real games. Hardware results stay PENDING.
 
 Any new core must go through the same steps:

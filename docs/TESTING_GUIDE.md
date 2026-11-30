@@ -137,7 +137,7 @@ Results go in the table at the end of this section. Every row stays **PENDING** 
 |---|---|---|---|---|
 | 1 Install/update | PENDING | PENDING | — | |
 | 2 HOME/navigation | **PASS (launcher part)**, reported 2026-11-30 | PENDING | PENDING | Samsung Galaxy S21+ 5G, Android 15, 0.25.0: set as default HOME, works as the launcher. Bottom bar with a controller not reported yet |
-| 3 Built-in player | PENDING | PENDING | PENDING | |
+| 3 Built-in player | **NES and PS1: picture and sound OK** (reported 2026-11-30); other consoles, speed and saves PENDING | PENDING | PENDING | Samsung Galaxy S21+ 5G, Android 15, 0.25.0: FCEUmm (NES) and PCSX ReARMed (PS1) |
 | 4 Crash isolation | PENDING | PENDING | — | |
 | 5 Controllers | — | PENDING | PENDING | |
 | 6 Presets | PENDING | PENDING | — | |

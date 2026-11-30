@@ -59,6 +59,7 @@ ARM32 is built and packaged, but untested. The brief's "ARM32 only if all native
 | Date | Device | Version | Result |
 |---|---|---|---|
 | 2026-11-30 | Samsung Galaxy S21+ 5G (ARM64), Android 15 | 0.25.0 | GAMEBOX as the default HOME app (launcher): works, reported by the owner |
+| 2026-11-30 | Samsung Galaxy S21+ 5G (ARM64), Android 15 | 0.25.0 | Built-in player: NES (FCEUmm) and PS1 (PCSX ReARMed) games run with picture and sound, reported by the owner. Speed, saves and other consoles not reported |
 
 ## What "tested" means here
 

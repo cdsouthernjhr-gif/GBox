@@ -53,6 +53,12 @@ ARM32 is built and packaged, but untested. The brief's "ARM32 only if all native
 | SAF folders (USB/SD) | Implemented, unit-tested with fakes. PENDING on hardware |
 | App folder (no permission) | Implemented; external emulators on Android 11+ can't read it, which the UI explains |
 
+## Device reports
+
+| Date | Device | Version | Result |
+|---|---|---|---|
+| 2026-11-30 | Phone (model not reported) | 0.25.0 | GAMEBOX as the default HOME app (launcher): works, reported by the owner |
+
 ## What "tested" means here
 
 Only the following has run on a real Android build:

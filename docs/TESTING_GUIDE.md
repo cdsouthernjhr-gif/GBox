@@ -136,7 +136,7 @@ Results go in the table at the end of this section. Every row stays **PENDING** 
 | Item | ARM64 phone | TV box | Controller | Notes |
 |---|---|---|---|---|
 | 1 Install/update | PENDING | PENDING | — | |
-| 2 HOME/navigation | **PASS (launcher part)**, reported 2026-11-30 | PENDING | PENDING | Phone (model not reported), 0.25.0: set as default HOME, works as the launcher. Bottom bar with a controller not reported yet |
+| 2 HOME/navigation | **PASS (launcher part)**, reported 2026-11-30 | PENDING | PENDING | Samsung Galaxy S21+ 5G, Android 15, 0.25.0: set as default HOME, works as the launcher. Bottom bar with a controller not reported yet |
 | 3 Built-in player | PENDING | PENDING | PENDING | |
 | 4 Crash isolation | PENDING | PENDING | — | |
 | 5 Controllers | — | PENDING | PENDING | |

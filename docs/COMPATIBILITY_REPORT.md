@@ -8,7 +8,8 @@
 | Android 7.0 (API 24) | Supported | CI on the API 24 google_apis x86_64 emulator: unit/integration tests, HOME/BACK checks, built-in player (FCEUmm) in debug and release |
 | Android 10–13 | Not tested in CI | — |
 | Android 14 (API 34) | Supported | CI on the API 34 google_apis x86_64 emulator, same checks |
-| Android 15–16 | Not tested; targetSdk is 36 | — |
+| Android 15 | Launcher (default HOME) works on a Samsung Galaxy S21+ 5G (owner report, 0.25.0); the rest PENDING | Device report 2026-11-30 |
+| Android 16 | Not tested; targetSdk is 36 | — |
 
 ### What Android 6 would take
 
@@ -57,7 +58,7 @@ ARM32 is built and packaged, but untested. The brief's "ARM32 only if all native
 
 | Date | Device | Version | Result |
 |---|---|---|---|
-| 2026-11-30 | Phone (model not reported) | 0.25.0 | GAMEBOX as the default HOME app (launcher): works, reported by the owner |
+| 2026-11-30 | Samsung Galaxy S21+ 5G (ARM64), Android 15 | 0.25.0 | GAMEBOX as the default HOME app (launcher): works, reported by the owner |
 
 ## What "tested" means here
 

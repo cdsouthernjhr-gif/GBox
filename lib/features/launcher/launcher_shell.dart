@@ -287,8 +287,9 @@ class LauncherShellState extends State<LauncherShell> {
                         nodes: _navNodes,
                         selected: _section,
                         onSelect: (s) => select(s),
-                        // On HOME the menu shrinks to icons until it has focus.
-                        collapsed: _section == LauncherSection.home && !_railFocused,
+                        // On HOME, and on short screens (phones held sideways), the
+                        // menu shrinks to icons until it has focus.
+                        collapsed: (_section == LauncherSection.home || isShortScreen(context)) && !_railFocused,
                         autofocusHome: false,
                       ),
                     ),
@@ -553,8 +554,13 @@ class _StatusBarState extends State<_StatusBar> {
     // Narrow screens (phones upright): no hardware tier chip, so the
     // controller and network status and the clock fit.
     final narrow = MediaQuery.sizeOf(context).width < 520;
+    // Short screens (phones held sideways): icons only, less height.
+    final short = isShortScreen(context);
+    Widget chip(String label, Color color, IconData icon) => short
+        ? Tooltip(message: label, child: Icon(icon, size: 18, color: color, semanticLabel: label))
+        : StatusChip(label, color: color, icon: icon);
     return Padding(
-      padding: EdgeInsets.fromLTRB(narrow ? 12 : 24, 12, narrow ? 12 : 24, 0),
+      padding: EdgeInsets.fromLTRB(narrow || short ? 12 : 24, short ? 4 : 12, narrow || short ? 12 : 24, 0),
       child: Row(
         children: [
           if (!narrow)
@@ -562,42 +568,43 @@ class _StatusBarState extends State<_StatusBar> {
               valueListenable: s.device.state,
               builder: (_, st, _) {
                 final c = st.classification;
-                if (st.scanning && c == null) {
-                  return const StatusChip('Scanning hardware…', color: Colors.white70, icon: Icons.radar);
-                }
+                if (st.scanning && c == null) return chip('Scanning hardware…', Colors.white70, Icons.radar);
                 if (c == null) return const SizedBox.shrink();
-                return StatusChip(c.tier.label, color: palette.focus, icon: Icons.speed_rounded);
+                return chip(c.tier.label, palette.focus, Icons.speed_rounded);
               },
             ),
           const Spacer(),
+          // Icons (short screens) keep their size; chips may shrink.
           Flexible(
+            flex: short ? 0 : 1,
             child: ValueListenableBuilder<List<InputDeviceInfo>>(
               valueListenable: s.controllers.devices,
               builder: (_, list, _) {
                 final n = list.where((d) => d.isGameController).length;
-                return StatusChip(
+                return chip(
                   n == 0 ? 'No controller' : '$n controller${n == 1 ? '' : 's'}',
-                  color: n == 0 ? Colors.white54 : palette.success,
-                  icon: Icons.gamepad_rounded,
+                  n == 0 ? Colors.white54 : palette.success,
+                  Icons.gamepad_rounded,
                 );
               },
             ),
           ),
           const SizedBox(width: 8),
           Flexible(
+            flex: short ? 0 : 1,
             child: ValueListenableBuilder<ConnectivityStatus>(
               valueListenable: s.connectivity.status,
-              builder: (_, c, _) => StatusChip(
+              builder: (_, c, _) => chip(
                 c.isOnline ? 'Online' : (c.connected ? 'No internet' : 'Offline'),
-                color: c.isOnline ? palette.success : Colors.white54,
-                icon: c.isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
+                c.isOnline ? palette.success : Colors.white54,
+                c.isOnline ? Icons.wifi_rounded : Icons.wifi_off_rounded,
               ),
             ),
           ),
           const SizedBox(width: 14),
           Text(
             '${_now.hour.toString().padLeft(2, '0')}:${_now.minute.toString().padLeft(2, '0')}',
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: short ? 14 : 18, fontWeight: FontWeight.w700),
           ),
         ],
       ),

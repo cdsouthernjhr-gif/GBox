@@ -144,6 +144,21 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
+/// Phones held sideways and other short screens (under 500 dp high): pages
+/// use a compact layout (no subtitles, icon buttons, headers that scroll).
+bool isShortScreen(BuildContext context) => MediaQuery.sizeOf(context).height < 500;
+
+/// [TvButton]s below this show only their icon (the label becomes the
+/// tooltip and the spoken label).
+class IconOnlyButtons extends InheritedWidget {
+  const IconOnlyButtons({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<IconOnlyButtons>() != null;
+
+  @override
+  bool updateShouldNotify(IconOnlyButtons oldWidget) => false;
+}
+
 class StatusChip extends StatelessWidget {
   const StatusChip(this.label, {super.key, required this.color, this.icon});
   final String label;
@@ -246,6 +261,28 @@ class TvButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = GameboxPalette.of(context);
     final enabled = onPressed != null;
+    final color = !enabled
+        ? palette.surface
+        : play
+        ? palette.play
+        : primary
+        ? palette.accent
+        : palette.surface;
+    if (icon != null && IconOnlyButtons.of(context)) {
+      return Tooltip(
+        message: label,
+        child: TvFocusable(
+          autofocus: autofocus,
+          onSelect: onPressed,
+          borderRadius: 30,
+          scale: 1.06,
+          color: color,
+          semanticLabel: label,
+          padding: const EdgeInsets.all(9),
+          child: Opacity(opacity: enabled ? 1 : 0.45, child: Icon(icon, size: 20)),
+        ),
+      );
+    }
     return TvFocusable(
       autofocus: autofocus,
       onSelect: onPressed,
@@ -324,6 +361,32 @@ class PageFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final short = isShortScreen(context);
+    return Padding(
+      padding: short ? const EdgeInsets.fromLTRB(16, 6, 16, 4) : const EdgeInsets.fromLTRB(24, 16, 24, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageHeader(title: title, subtitle: subtitle, actions: actions),
+          SizedBox(height: short ? 6 : 14),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Title, subtitle and actions of a [PageFrame]. On short screens: no
+/// subtitle and icon-only actions on the title's line. Pages whose header
+/// scrolls with their content use it directly.
+class PageHeader extends StatelessWidget {
+  const PageHeader({super.key, required this.title, this.subtitle, this.actions = const []});
+  final String title;
+  final String? subtitle;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     // A section opened as its own page (SubPage) gets a Back button.
     final actions = context.dependOnInheritedWidgetOfExactType<_SubPageScope>() == null
@@ -337,46 +400,45 @@ class PageFrame extends StatelessWidget {
             ),
             ...this.actions,
           ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (isShortScreen(context)) {
+      return Row(
         children: [
-          // The title always keeps at least 40% of the width; actions wrap onto
-          // a second line instead of squeezing it (1080p TVs are ~960 px wide).
-          Row(
+          Expanded(child: Text(title, style: t.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (actions.isNotEmpty)
+            IconOnlyButtons(child: Wrap(spacing: 8, runSpacing: 6, children: actions)),
+        ],
+      );
+    }
+    // The title always keeps at least 40% of the width; actions wrap onto
+    // a second line instead of squeezing it (1080p TVs are ~960 px wide).
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 2,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                flex: 2,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: t.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    if (subtitle != null)
-                      Text(
-                        subtitle!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyMedium?.copyWith(color: Colors.white60),
-                      ),
-                  ],
-                ),
-              ),
-              if (actions.isNotEmpty)
-                Expanded(
-                  flex: 3,
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: Wrap(alignment: WrapAlignment.end, spacing: 10, runSpacing: 8, children: actions),
-                  ),
+              Text(title, style: t.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.bodyMedium?.copyWith(color: Colors.white60),
                 ),
             ],
           ),
-          const SizedBox(height: 14),
-          Expanded(child: child),
-        ],
-      ),
+        ),
+        if (actions.isNotEmpty)
+          Expanded(
+            flex: 3,
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Wrap(alignment: WrapAlignment.end, spacing: 10, runSpacing: 8, children: actions),
+            ),
+          ),
+      ],
     );
   }
 }

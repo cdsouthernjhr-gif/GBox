@@ -113,9 +113,19 @@ class GeneratedCover extends StatelessWidget {
 }
 
 class GameGrid extends StatelessWidget {
-  const GameGrid({super.key, required this.stream, required this.empty});
+  const GameGrid({super.key, required this.stream, required this.empty, this.header});
   final Stream<List<GameWithStatus>> stream;
   final Widget empty;
+
+  /// Widgets above the games that scroll away with them (short screens).
+  final List<Widget>? header;
+
+  static const _delegate = SliverGridDelegateWithMaxCrossAxisExtent(
+    maxCrossAxisExtent: 190,
+    mainAxisExtent: 222,
+    crossAxisSpacing: 14,
+    mainAxisSpacing: 14,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -125,23 +135,33 @@ class GameGrid extends StatelessWidget {
       builder: (context, covers) => StreamBuilder<List<GameWithStatus>>(
         stream: stream,
         builder: (context, snap) {
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          final games = snap.data!;
+          final games = snap.data;
+          Widget card(BuildContext _, int i) =>
+              GameCard(entry: games![i], coverPath: covers.data?[games[i].game.id], width: 190);
+          final header = this.header;
+          if (header != null) {
+            return CustomScrollView(
+              slivers: [
+                for (final h in header) SliverToBoxAdapter(child: h),
+                if (games == null)
+                  const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()))
+                else if (games.isEmpty)
+                  SliverFillRemaining(hasScrollBody: false, child: empty)
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.all(6),
+                    sliver: SliverGrid.builder(gridDelegate: _delegate, itemCount: games.length, itemBuilder: card),
+                  ),
+              ],
+            );
+          }
+          if (games == null) return const Center(child: CircularProgressIndicator());
           if (games.isEmpty) return empty;
           return GridView.builder(
             padding: const EdgeInsets.all(6),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 190,
-              mainAxisExtent: 222,
-              crossAxisSpacing: 14,
-              mainAxisSpacing: 14,
-            ),
+            gridDelegate: _delegate,
             itemCount: games.length,
-            itemBuilder: (_, i) => GameCard(
-              entry: games[i],
-              coverPath: covers.data?[games[i].game.id],
-              width: 190,
-            ),
+            itemBuilder: card,
           );
         },
       ),

@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gamebox/features/game_library/library_screens.dart' show GameCard;
 import 'package:gamebox/features/emulator_manager/launch_service.dart' show LaunchOutcome;
 import 'package:gamebox/features/rom_manager/rom_search_service.dart';
 import 'package:gamebox/features/setup/rom_search_screen.dart';
@@ -926,6 +927,56 @@ void main() {
     await settle(tester);
     await settle(tester);
     expect(find.text('Device compatibility report'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await shutdown(tester);
+  });
+
+  testWidgets('phone held sideways: compact pages; games visible; one filter button; header scrolls away', (tester) async {
+    // Samsung Galaxy S21+ sideways: 2400x1080 at 2.625 = 914x411 logical.
+    await boot(
+      tester,
+      physicalSize: const Size(2400, 1080),
+      pixelRatio: 2.625,
+      prepare: (root) {
+        for (var n = 0; n < 12; n++) {
+          File('$root/GAMEBOX/Games/NES/Game $n.nes')
+            ..createSync(recursive: true)
+            ..writeAsBytesSync(nesRom());
+        }
+      },
+    );
+    await tester.runAsync(() => services.db.setFavorite(1, true));
+    for (final sec in LauncherSection.values) {
+      await go(tester, sec);
+      expect(tester.takeException(), isNull, reason: sec.name);
+    }
+    await go(tester, LauncherSection.games);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester);
+    expect(find.text('Your local library — available offline'), findsNothing, reason: 'no subtitle');
+    expect(find.text('Favourites'), findsNothing, reason: 'filters are in one button');
+    expect(find.byTooltip('Import files'), findsOneWidget, reason: 'icon buttons keep their names');
+    final firstCard = tester.getTopLeft(find.byType(GameCard).first);
+    expect(firstCard.dy, lessThan(260), reason: 'games start in the upper part of the screen');
+    expect(find.byType(GameCard), findsWidgets);
+
+    await tester.tap(find.byKey(const ValueKey('games-filter')));
+    await settle(tester);
+    await tester.tap(find.text('Favourites only'));
+    await settle(tester);
+    expect(find.byType(GameCard), findsOneWidget, reason: 'favourites only');
+    await tester.tap(find.byKey(const ValueKey('games-filter')));
+    await settle(tester);
+    await tester.tap(find.text('Favourites only'));
+    await settle(tester);
+
+    // The header scrolls away with the games.
+    final searchY = tester.getTopLeft(find.byType(TextField)).dy;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
+    await settle(tester);
+    final search = find.byType(TextField);
+    expect(search.evaluate().isEmpty || tester.getTopLeft(search).dy < searchY - 100, isTrue,
+        reason: 'the search box scrolled up (or out of view)');
     expect(tester.takeException(), isNull);
     await shutdown(tester);
   });

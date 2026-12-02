@@ -1,5 +1,24 @@
 # Release notes
 
+## 0.26.0+31 — more room on phones held sideways (pre-release)
+
+On short screens (phones held sideways, under 500 dp high) pages use a compact layout. TV and phone-upright layouts are unchanged; no feature was removed.
+
+* **GAMES:**
+  * Sort, Favourites and Missing are in one filter button next to the search box. It is coloured while a filter is on.
+  * The title, search and console filters scroll away with the games.
+* **Scan results:** a small note (e.g. "⚠ 9 missing") replaces the "Last scan" box. It shows only while scanning, or when something needs attention. Tap it for details.
+* **All pages:**
+  * no subtitle under the title;
+  * buttons such as Import files and Scan folders become icons on the title's line. Press and hold an icon to see its name.
+* **Side menu:** icons only until it is focused.
+* **Status bar:** icons only (performance, controllers, Internet) and a smaller clock.
+
+**Not changed:** the database (still version 10), your games, saves and settings.
+
+**Still PENDING:** checked in widget tests at the Galaxy S21+ landscape size only. Real-phone check pending.
+
+
 ## 0.25.0+30 — controller on phones (pre-release)
 
 * **Bottom bar with a controller or remote:**
